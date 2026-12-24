@@ -15,16 +15,6 @@ A fast, zero-build, touch-friendly multi-game website built with pure HTML, CSS,
 - **Persistent best scores** saved in `localStorage`
 - **Hash routing** (`#2048`, `#snake`, `#tictactoe`, `#memory`) so the phone's back button returns cleanly to the hub
 
-## Host on GitHub Pages
-
-1. Commit and push these files to the `main` branch of `DPTDM/FunGames`.
-2. Open the repository on GitHub and go to **Settings → Pages**.
-3. Under **Build and deployment → Source**, choose **Deploy from a branch**.
-4. Select branch **`main`** and folder **`/ (root)`**, then click **Save**.
-5. After a minute, your arcade will be live at:
-   `https://dptdm.github.io/FunGames/`
-6. Open it on your mobile browser and tap **Add to Home Screen** for full-screen offline play.
-
 ## Adding a New Game
 
 1. Create a file in `games/your-game.js` and call `window.FunGames.register({ id, title, subtitle, description, icon, accent, getBestLabel, mount })`.
