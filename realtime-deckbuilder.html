@@ -1,0 +1,1647 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Iron Tempo">
+  <title>Iron Tempo — Real-Time Deckbuilder</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #141925;
+      --surface-2: #1c2436;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.2);
+      --text: #f3f6ff;
+      --dim: #9aa7c4;
+      --energy: #38bdf8;
+      --enemy: #fb7185;
+      --shield: #60a5fa;
+      --heal: #34d399;
+      --amber: #fbbf24;
+      --discard: #f97316;
+      --rare: #fbbf24;
+      --uncommon: #38bdf8;
+      --common: #94a3b8;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #06080d;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .app {
+      position: relative;
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: radial-gradient(circle at 50% -10%, rgba(251, 113, 133, 0.11), transparent 42%),
+                  radial-gradient(circle at 50% 105%, rgba(56, 189, 248, 0.11), transparent 45%),
+                  var(--bg);
+      display: flex;
+      flex-direction: column;
+      padding: calc(10px + var(--safe-top)) 11px calc(12px + var(--safe-bottom));
+      gap: 9px;
+      border-left: 1px solid rgba(255, 255, 255, 0.04);
+      border-right: 1px solid rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .title-block span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--dim);
+      font-weight: 700;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 8px 11px;
+      min-height: 40px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .icon-btn:active { transform: scale(0.94); }
+
+    .icon-btn.paused {
+      background: rgba(251, 191, 36, 0.2);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+
+    /* Tuning Panel */
+    .tune-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tune-panel.open { display: flex; }
+
+    .tune-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .tune-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--energy);
+    }
+
+    .tune-val {
+      min-width: 44px;
+      text-align: right;
+      color: var(--amber);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Enemy Panel */
+    .panel {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 12px;
+    }
+
+    .enemy-panel.hit-flash {
+      animation: hitFlash 0.22s ease;
+    }
+
+    .player-panel.dmg-flash {
+      animation: dmgFlash 0.26s ease;
+    }
+
+    .player-panel.block-flash {
+      animation: blockFlash 0.26s ease;
+    }
+
+    .player-panel.heal-flash {
+      animation: healFlash 0.28s ease;
+    }
+
+    @keyframes hitFlash {
+      0% { background: rgba(251, 113, 133, 0.28); border-color: var(--enemy); }
+      100% { background: var(--surface); border-color: var(--border); }
+    }
+
+    @keyframes dmgFlash {
+      0% { background: rgba(251, 113, 133, 0.32); border-color: var(--enemy); transform: translateX(-3px); }
+      50% { transform: translateX(3px); }
+      100% { background: var(--surface); border-color: var(--border); transform: translateX(0); }
+    }
+
+    @keyframes blockFlash {
+      0% { background: rgba(96, 165, 250, 0.28); border-color: var(--shield); }
+      100% { background: var(--surface); border-color: var(--border); }
+    }
+
+    @keyframes healFlash {
+      0% { background: rgba(52, 211, 153, 0.26); border-color: var(--heal); }
+      100% { background: var(--surface); border-color: var(--border); }
+    }
+
+    @keyframes burnFlash {
+      0% { background: rgba(249, 115, 22, 0.38); border-color: var(--discard); transform: scale(1.08); }
+      100% { background: var(--surface); border-color: var(--border); transform: scale(1); }
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .entity-name {
+      font-size: 0.96rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hp-text {
+      font-size: 0.86rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      position: relative;
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: inherit;
+      transition: width 0.06s linear;
+    }
+
+    .bar-hp-enemy { background: linear-gradient(90deg, #f43f5e, #fb923c); transition: width 0.16s ease; }
+    .bar-hp-player { background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.16s ease; }
+    .bar-atk { background: linear-gradient(90deg, #fb7185, #fbbf24); }
+    .bar-atk.parry-window {
+      background: linear-gradient(90deg, #fde047, #f43f5e);
+      box-shadow: 0 0 12px rgba(253, 224, 71, 0.7);
+    }
+    .bar-energy { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .bar-energy.adrenaline { background: linear-gradient(90deg, #f59e0b, #38bdf8); }
+    .bar-energy.paused-self { background: #64748b; }
+    .bar-shield { background: linear-gradient(90deg, #3b82f6, #93c5fd); }
+
+    .timer-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .parry-tag {
+      color: #fde047;
+      font-weight: 900;
+      font-size: 0.68rem;
+      letter-spacing: 0.03em;
+    }
+
+    /* Status Pills */
+    .buff-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+      min-height: 20px;
+    }
+
+    .buff-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.67rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .buff-shield { background: rgba(96, 165, 250, 0.18); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.45); }
+    .buff-counter { background: rgba(192, 132, 252, 0.2); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.45); }
+    .buff-negate { background: rgba(253, 224, 71, 0.2); color: #fef08a; border: 1px solid rgba(253, 224, 71, 0.55); }
+    .buff-adren { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .buff-epause { background: rgba(148, 163, 184, 0.2); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.45); }
+
+    /* Energy Pips */
+    .energy-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .pips {
+      display: flex;
+      gap: 5px;
+    }
+
+    .pip {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(255, 255, 255, 0.05);
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      color: transparent;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .pip.on {
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+      border-color: #7dd3fc;
+      color: #061826;
+      font-weight: 900;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+      transform: scale(1.04);
+    }
+
+    /* Floating Combat Numbers */
+    .float-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .float-num {
+      position: absolute;
+      left: 50%;
+      top: 40%;
+      transform: translate(-50%, 0);
+      font-weight: 900;
+      font-size: 1.25rem;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+      animation: floatUp 0.78s ease-out forwards;
+      white-space: nowrap;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(calc(-50% + var(--ox, 0px)), 0) scale(1.1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--ox, 0px)), -44px) scale(0.9); }
+    }
+
+    /* Pile Counters */
+    .piles-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .pile-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .pile-btn:active { transform: scale(0.95); }
+
+    .pile-btn.burn-flash {
+      animation: burnFlash 0.35s ease;
+    }
+
+    .pile-label {
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--dim);
+      font-weight: 800;
+    }
+
+    .pile-count {
+      font-size: 1rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pile-draw .pile-count { color: var(--energy); }
+    .pile-played .pile-count { color: #a78bfa; }
+    .pile-discard .pile-count { color: var(--discard); }
+
+    /* Hand */
+    .hand-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 220px;
+      padding: 8px;
+      margin: 0 -2px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .hand-area.threat-warn {
+      border-color: rgba(251, 113, 133, 0.5);
+      box-shadow: inset 0 0 18px rgba(251, 113, 133, 0.12);
+    }
+
+    .hand-area.threat-parry {
+      border-color: rgba(253, 224, 71, 0.85);
+      box-shadow: inset 0 0 22px rgba(253, 224, 71, 0.18), 0 0 16px rgba(253, 224, 71, 0.25);
+    }
+
+    .threat-strip {
+      background: rgba(15, 20, 32, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 6px 9px;
+    }
+
+    .threat-strip .bar-track {
+      height: 11px;
+      margin-top: 4px;
+    }
+
+    .threat-strip .timer-meta {
+      margin-top: 0;
+      font-size: 0.7rem;
+    }
+
+    .hand-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .card-btn {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      background: var(--type-bg, var(--surface-2));
+      border: 1.5px solid var(--type-border, var(--border-strong));
+      border-left: 6px solid var(--type-accent, var(--common));
+      border-radius: 14px;
+      padding: 10px 11px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      min-height: 60px;
+      transition: transform 0.09s ease, opacity 0.14s ease, border-color 0.12s ease;
+    }
+
+    .card-btn:active:not(:disabled) { transform: scale(0.97); }
+
+    .card-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .card-btn.parry-ready {
+      border-color: #fde047;
+      box-shadow: 0 0 16px rgba(253, 224, 71, 0.45);
+    }
+
+    .card-btn.exec-ready {
+      border-color: #fb7185;
+      box-shadow: 0 0 16px rgba(251, 113, 133, 0.45);
+    }
+
+    .card-cost {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--type-accent, var(--energy)) 22%, transparent);
+      border: 1px solid color-mix(in srgb, var(--type-accent, var(--energy)) 65%, transparent);
+      color: var(--type-text, #fff);
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .card-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-name {
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .card-rarity {
+      font-size: 0.58rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--rc, var(--common));
+      letter-spacing: 0.04em;
+      opacity: 0.85;
+    }
+
+    .card-desc {
+      font-size: 0.72rem;
+      color: rgba(243, 246, 255, 0.72);
+      margin-top: 2px;
+      line-height: 1.26;
+    }
+
+    .card-badge {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+    }
+
+    .pill-val {
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      white-space: nowrap;
+      color: var(--type-text, #fff);
+      background: color-mix(in srgb, var(--type-accent, var(--common)) 24%, rgba(0, 0, 0, 0.25));
+      border: 1px solid color-mix(in srgb, var(--type-accent, var(--common)) 55%, transparent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-tempo {
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      white-space: nowrap;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+
+    /* Role Color Coding */
+    .type-attack {
+      --type-accent: #fb7185;
+      --type-text: #fecdd3;
+      --type-border: rgba(251, 113, 133, 0.42);
+      --type-bg: linear-gradient(135deg, rgba(244, 63, 94, 0.20), rgba(28, 36, 54, 0.94) 68%);
+    }
+
+    .type-block {
+      --type-accent: #60a5fa;
+      --type-text: #bfdbfe;
+      --type-border: rgba(96, 165, 250, 0.45);
+      --type-bg: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(28, 36, 54, 0.94) 68%);
+    }
+
+    .type-tempo {
+      --type-accent: #f59e0b;
+      --type-text: #fde68a;
+      --type-border: rgba(245, 158, 11, 0.42);
+      --type-bg: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(28, 36, 54, 0.94) 68%);
+    }
+
+    .type-recover {
+      --type-accent: #34d399;
+      --type-text: #a7f3d0;
+      --type-border: rgba(52, 211, 153, 0.42);
+      --type-bg: linear-gradient(135deg, rgba(16, 185, 129, 0.19), rgba(28, 36, 54, 0.94) 68%);
+    }
+
+    .r-Common { --rc: var(--common); }
+    .r-Uncommon { --rc: var(--uncommon); }
+    .r-Rare { --rc: var(--rare); }
+
+    /* Compact Combat Log Line */
+    .ticker {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      color: var(--dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-height: 28px;
+    }
+
+    /* Overlay Modals (Pause / Reward / Defeat / Pile Viewer) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 7, 12, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 85dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 16px;
+    }
+
+    .modal-box h2 {
+      margin: 0 0 4px;
+      font-size: 1.18rem;
+      font-weight: 900;
+    }
+
+    .modal-sub {
+      margin: 0 0 12px;
+      font-size: 0.8rem;
+      color: var(--dim);
+    }
+
+    .btn {
+      appearance: none;
+      width: 100%;
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.18);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #fda4af;
+    }
+
+    .reward-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .pile-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .pile-item {
+      background: var(--surface-2);
+      border-left: 4px solid var(--rc, var(--common));
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+    }
+
+    .pile-item b {
+      display: block;
+      font-size: 0.84rem;
+    }
+
+    .pile-item span {
+      color: var(--dim);
+      font-size: 0.72rem;
+    }
+
+    .footer-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pause-banner {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      border-radius: 8px;
+      padding: 4px;
+      display: none;
+    }
+
+    .pause-banner.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title-block">
+        <h1>Iron Tempo</h1>
+        <span id="fight-label">Warrior · Fight #1</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btn-tune" type="button" aria-label="Test settings">⚙</button>
+        <button class="icon-btn" id="btn-reset" type="button">↻ Reset</button>
+        <button class="icon-btn" id="btn-pause" type="button">⏸ Pause</button>
+      </div>
+    </header>
+
+    <div id="pause-banner" class="pause-banner">PAUSED — TIMERS FROZEN</div>
+
+    <!-- Testing Sliders -->
+    <div id="tune-panel" class="tune-panel">
+      <div class="tune-row">
+        <label for="sl-spd">Dummy Attack</label>
+        <input id="sl-spd" type="range" min="1.0" max="6.0" step="0.2" value="3.0">
+        <span class="tune-val" id="val-spd">3.0s</span>
+      </div>
+      <div class="tune-row">
+        <label for="sl-dmg">Dummy Damage</label>
+        <input id="sl-dmg" type="range" min="1" max="20" step="1" value="6">
+        <span class="tune-val" id="val-dmg">6</span>
+      </div>
+      <div class="tune-row">
+        <label for="sl-hp">Dummy Max HP</label>
+        <input id="sl-hp" type="range" min="40" max="250" step="10" value="100">
+        <span class="tune-val" id="val-hp">100</span>
+      </div>
+    </div>
+
+    <!-- Enemy Dummy -->
+    <section class="panel enemy-panel" id="enemy-panel">
+      <div class="float-layer" id="enemy-floats"></div>
+      <div class="row-between">
+        <div class="entity-name">🎯 Target Dummy</div>
+        <div class="hp-text" id="enemy-hp-text" style="color: var(--enemy);">100 / 100</div>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill bar-hp-enemy" id="enemy-hp-bar" style="width:100%"></div>
+      </div>
+    </section>
+
+    <!-- Player -->
+    <section class="panel player-panel" id="player-panel">
+      <div class="float-layer" id="player-floats"></div>
+      <div class="row-between">
+        <div class="entity-name">🛡️ Warrior</div>
+        <div class="hp-text" id="player-hp-text" style="color: var(--heal);">40 / 40</div>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill bar-hp-player" id="player-hp-bar" style="width:100%"></div>
+      </div>
+
+      <!-- Active Shield Countdown -->
+      <div id="shield-bar-wrap" style="margin-top: 7px; display: none;">
+        <div class="row-between" style="font-size: 0.72rem; font-weight: 800; color: #93c5fd;">
+          <span id="shield-total-label">Shield: 0</span>
+          <span id="shield-time-label">0.0s</span>
+        </div>
+        <div class="bar-track" style="height: 7px; margin-top: 3px;">
+          <div class="bar-fill bar-shield" id="shield-bar" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="buff-row" id="buff-row"></div>
+
+      <!-- Energy Bar -->
+      <div class="bar-track" style="height: 10px; margin-top: 7px;">
+        <div class="bar-fill bar-energy" id="energy-bar" style="width:0%"></div>
+      </div>
+      <div class="energy-row">
+        <div class="pips" id="energy-pips" aria-label="Energy"></div>
+        <span id="energy-timer-text" style="font-size:0.72rem;font-weight:800;color:var(--energy);font-variant-numeric:tabular-nums;">1.5s</span>
+      </div>
+    </section>
+
+    <!-- Pile Counters -->
+    <section class="piles-row" aria-label="Deck piles">
+      <button class="pile-btn pile-draw" id="btn-pile-draw" type="button">
+        <span class="pile-label">Draw</span>
+        <span class="pile-count" id="count-draw">0</span>
+      </button>
+      <button class="pile-btn pile-played" id="btn-pile-played" type="button">
+        <span class="pile-label">Played</span>
+        <span class="pile-count" id="count-played">0</span>
+      </button>
+      <button class="pile-btn pile-discard" id="btn-pile-discard" type="button">
+        <span class="pile-label">Discarded</span>
+        <span class="pile-count" id="count-discard">0</span>
+      </button>
+    </section>
+
+    <div class="ticker" id="ticker">Fight started! Play cards before the dummy strikes.</div>
+
+    <!-- Hand with Threat Strip right above cards -->
+    <section class="hand-area" id="hand-area" aria-label="Hand">
+      <div class="threat-strip">
+        <div class="timer-meta">
+          <span id="enemy-atk-text">Incoming hit in 3.0s · 6 dmg</span>
+          <span id="parry-window-tag" class="parry-tag"></span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill bar-atk" id="enemy-atk-bar" style="width:100%"></div>
+        </div>
+      </div>
+      <div class="hand-header">
+        <span>HAND (<span id="hand-count">0</span> / 5)</span>
+        <span style="color: var(--dim);">▸ Leftmost = Scrap target</span>
+      </div>
+      <div class="hand-list" id="hand-list"></div>
+    </section>
+  </div>
+
+  <!-- Reward Modal -->
+  <div class="modal-backdrop" id="reward-modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h2>🎯 Dummy Defeated!</h2>
+      <p class="modal-sub">Pick 1 card to add to your Warrior deck for the next fight.</p>
+      <div class="reward-list" id="reward-list"></div>
+      <button class="btn" id="btn-skip-reward" type="button">Skip Reward</button>
+    </div>
+  </div>
+
+  <!-- Defeat Modal -->
+  <div class="modal-backdrop" id="defeat-modal" role="dialog" aria-modal="true">
+    <div class="modal-box" style="text-align:center;">
+      <h2>💀 Defeated</h2>
+      <p class="modal-sub" id="defeat-sub">Reached Fight #1.</p>
+      <button class="btn btn-primary" id="btn-retry-run" type="button">Reset Run</button>
+    </div>
+  </div>
+
+  <!-- Pile Viewer Modal -->
+  <div class="modal-backdrop" id="pile-modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h2 id="pile-modal-title">Pile</h2>
+      <p class="modal-sub" id="pile-modal-sub"></p>
+      <div class="pile-list" id="pile-modal-list"></div>
+      <button class="btn" id="btn-close-pile" type="button">Close</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MAX_ENERGY = 5;
+      const MAX_HAND = 5;
+      const BASE_ENERGY_INTERVAL = 1.5;
+
+      /* ---------- Card Definitions ---------- */
+      const CARD_DEFS = {
+        // Starter
+        cleave: {
+          id: 'cleave', name: 'Cleave', cost: 1, rarity: 'Starter', type: 'attack',
+          badge: '⚔ 6', desc: 'Deal 6 damage.'
+        },
+        raise_shield: {
+          id: 'raise_shield', name: 'Raise Shield', cost: 1, rarity: 'Starter', type: 'block',
+          badge: '🛡 5', tempo: '2.5s', desc: 'Gain 5 Shield for 2.5s.'
+        },
+        shield_bash: {
+          id: 'shield_bash', name: 'Shield Bash', cost: 1, rarity: 'Starter', type: 'attack',
+          badge: '⚔ 3', tempo: '⏱ +0.8s', desc: 'Deal 3 damage. Push enemy timer back 0.8s.'
+        },
+
+        // Reward Pool — Steel & Tempo (6)
+        quick_slash: {
+          id: 'quick_slash', name: 'Quick Slash', cost: 0, rarity: 'Common', type: 'attack',
+          badge: '⚔ 3', desc: 'Deal 3 damage.'
+        },
+        pommel_strike: {
+          id: 'pommel_strike', name: 'Pommel Strike', cost: 1, rarity: 'Common', type: 'attack',
+          badge: '⚔ 4', tempo: '⏱ +1.0s', desc: 'Deal 4 damage. Push enemy timer back 1.0s.'
+        },
+        heavy_swing: {
+          id: 'heavy_swing', name: 'Heavy Swing', cost: 2, rarity: 'Common', type: 'attack',
+          badge: '⚔ 14', desc: 'Deal 14 damage.'
+        },
+        twin_cut: {
+          id: 'twin_cut', name: 'Twin Cut', cost: 2, rarity: 'Uncommon', type: 'attack',
+          badge: '⚔ 6×2', desc: 'Deal 6 damage twice.'
+        },
+        execute: {
+          id: 'execute', name: 'Execute', cost: 2, rarity: 'Rare', type: 'attack',
+          badge: '⚔ 12/24', desc: 'Deal 12 damage (24 if enemy < 40% HP).'
+        },
+        overhead_slam: {
+          id: 'overhead_slam', name: 'Overhead Slam', cost: 3, rarity: 'Rare', type: 'attack',
+          badge: '⚔ 24', tempo: '⏱ +1.5s', desc: 'Deal 24 damage. Push enemy timer back 1.5s.'
+        },
+
+        // Reward Pool — Shield & Timing (4)
+        iron_guard: {
+          id: 'iron_guard', name: 'Iron Guard', cost: 2, rarity: 'Common', type: 'block',
+          badge: '🛡 11', tempo: '4.0s', desc: 'Gain 11 Shield for 4.0s.'
+        },
+        buckler_snap: {
+          id: 'buckler_snap', name: 'Buckler Snap', cost: 1, rarity: 'Uncommon', type: 'block',
+          badge: 'PARRY', tempo: '<0.6s', desc: 'Negate next hit if < 0.6s on enemy timer. Refund 1 Energy.'
+        },
+        counter_stance: {
+          id: 'counter_stance', name: 'Counter Stance', cost: 1, rarity: 'Uncommon', type: 'block',
+          badge: '🛡 6', tempo: '↩ 7 dmg', desc: 'Gain 6 Shield for 2.0s. Deal 7 back if hit before expiry.'
+        },
+        brace_for_impact: {
+          id: 'brace_for_impact', name: 'Brace for Impact', cost: 1, rarity: 'Rare', type: 'block',
+          badge: '🛡 14', tempo: '3.5s', desc: 'Pause own energy timer 1.0s. Gain 14 Shield for 3.5s.'
+        },
+
+        // Reward Pool — Grit & Discarded Pile (6)
+        scrap: {
+          id: 'scrap', name: 'Scrap', cost: 0, rarity: 'Common', type: 'tempo',
+          badge: '⚡ +1', tempo: '🔥 Discard', desc: 'Discard leftmost card in hand. Gain 1 Energy.'
+        },
+        grudge_strike: {
+          id: 'grudge_strike', name: 'Grudge Strike', cost: 1, rarity: 'Common', type: 'attack',
+          badge: '⚔ 5+', desc: 'Deal 5 dmg (+3 per card in Discarded Pile).'
+        },
+        adrenaline: {
+          id: 'adrenaline', name: 'Adrenaline', cost: 1, rarity: 'Uncommon', type: 'tempo',
+          badge: '⚡ +50%', tempo: '4.0s', desc: 'Energy timer fills 50% faster for 4.0s.'
+        },
+        recover: {
+          id: 'recover', name: 'Recover', cost: 1, rarity: 'Uncommon', type: 'recover',
+          badge: '♻ +1', desc: 'Move a random card from Discarded Pile to hand.'
+        },
+        second_wind: {
+          id: 'second_wind', name: 'Second Wind', cost: 2, rarity: 'Rare', type: 'recover',
+          badge: '💚 5+', desc: 'Heal 5 HP (+1 HP per card in Discarded Pile).'
+        },
+        bloodlust: {
+          id: 'bloodlust', name: 'Bloodlust', cost: 2, rarity: 'Rare', type: 'attack',
+          badge: '⚔ 10', tempo: '⚡ Full', desc: 'Deal 10 damage. Reset energy timer to full immediately.'
+        }
+      };
+
+      const STARTER_IDS = ['cleave', 'cleave', 'raise_shield', 'raise_shield', 'shield_bash'];
+      const REWARD_POOL_IDS = [
+        'quick_slash', 'pommel_strike', 'heavy_swing', 'twin_cut', 'execute', 'overhead_slam',
+        'iron_guard', 'buckler_snap', 'counter_stance', 'brace_for_impact',
+        'scrap', 'grudge_strike', 'adrenaline', 'recover', 'second_wind', 'bloodlust'
+      ];
+
+      let uidCounter = 1;
+      function makeCard(defId) {
+        return { uid: uidCounter++, defId };
+      }
+
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      /* ---------- Game State ---------- */
+      let state = null;
+      let settings = {
+        dummyInterval: 3.0,
+        dummyDmg: 6,
+        dummyMaxHp: 100
+      };
+      let paused = false;
+      let modalOpen = false;
+      let lastFrame = performance.now();
+      let viewingPile = null;
+
+      function initRun() {
+        paused = false;
+        modalOpen = false;
+        closeAllModals();
+        state = {
+          fight: 1,
+          masterDeck: STARTER_IDS.map((id) => makeCard(id)),
+          player: {
+            hp: 40,
+            maxHp: 40,
+            energy: 2,
+            energyProgress: 0, // 0 to BASE_ENERGY_INTERVAL
+            energyPauseTimer: 0,
+            adrenalineTimer: 0,
+            shields: [], // [{ amount, remaining, max }]
+            counterTimer: 0,
+            negateNextHit: false
+          },
+          enemy: {
+            hp: settings.dummyMaxHp,
+            maxHp: settings.dummyMaxHp,
+            attackRemaining: settings.dummyInterval,
+            attackMaxShown: settings.dummyInterval
+          },
+          drawPile: [],
+          hand: [],
+          playedPile: [],
+          discardedPile: [],
+          ticker: 'Fight #1 started! Play cards before the dummy strikes.'
+        };
+        startFight();
+      }
+
+      function startFight() {
+        const p = state.player;
+        p.energy = 2;
+        p.energyProgress = 0;
+        p.energyPauseTimer = 0;
+        p.adrenalineTimer = 0;
+        p.shields = [];
+        p.counterTimer = 0;
+        p.negateNextHit = false;
+
+        state.enemy.maxHp = settings.dummyMaxHp;
+        state.enemy.hp = settings.dummyMaxHp;
+        state.enemy.attackRemaining = settings.dummyInterval;
+        state.enemy.attackMaxShown = settings.dummyInterval;
+
+        state.drawPile = shuffle(state.masterDeck.map((c) => makeCard(c.defId)));
+        state.hand = [];
+        state.playedPile = [];
+        state.discardedPile = [];
+
+        drawCard();
+        drawCard();
+        setTicker(`Fight #${state.fight} — 2 cards drawn, 2 Energy ready!`);
+        renderAll();
+      }
+
+      /* ---------- UI Feedback ---------- */
+      function setTicker(msg) {
+        state.ticker = msg;
+        document.getElementById('ticker').textContent = msg;
+      }
+
+      function spawnFloat(targetId, text, color) {
+        const layer = document.getElementById(targetId);
+        if (!layer) return;
+        const el = document.createElement('div');
+        el.className = 'float-num';
+        el.textContent = text;
+        el.style.color = color;
+        const ox = Math.round((Math.random() - 0.5) * 70);
+        el.style.setProperty('--ox', ox + 'px');
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 800);
+      }
+
+      function pulseClass(id, cls) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove(cls);
+        void el.offsetWidth;
+        el.classList.add(cls);
+      }
+
+      /* ---------- Pile Helpers ---------- */
+      function reshufflePlayedIntoDraw() {
+        if (!state.playedPile.length) return false;
+        state.drawPile = shuffle(state.playedPile.splice(0));
+        setTicker('Draw Pile empty — Played Pile reshuffled!');
+        return true;
+      }
+
+      function drawCard() {
+        if (state.drawPile.length === 0) {
+          reshufflePlayedIntoDraw();
+        }
+        if (state.drawPile.length === 0) {
+          if (state.hand.length >= MAX_HAND) {
+            setTicker('All deck cards are in hand — add a 6th card to overflow to Discarded Pile.');
+          }
+          return;
+        }
+
+        const card = state.drawPile.pop();
+        if (state.hand.length >= MAX_HAND) {
+          state.discardedPile.push(card);
+          pulseClass('btn-pile-discard', 'burn-flash');
+          spawnFloat('player-floats', `Burned ${CARD_DEFS[card.defId].name}!`, '#f97316');
+          setTicker(`Hand full (5) — ${CARD_DEFS[card.defId].name} sent to Discarded Pile!`);
+        } else {
+          state.hand.push(card);
+        }
+      }
+
+      function totalShield() {
+        return state.player.shields.reduce((sum, s) => sum + s.amount, 0);
+      }
+
+      function addShield(amount, duration) {
+        state.player.shields.push({ amount, remaining: duration, max: duration });
+        pulseClass('player-panel', 'block-flash');
+        spawnFloat('player-floats', `+${amount} Shield`, '#60a5fa');
+      }
+
+      function dealDamageToEnemy(amount, label = '') {
+        if (state.enemy.hp <= 0) return;
+        const dmg = Math.max(0, Math.round(amount));
+        state.enemy.hp = Math.max(0, state.enemy.hp - dmg);
+        pulseClass('enemy-panel', 'hit-flash');
+        spawnFloat('enemy-floats', `-${dmg}${label ? ' ' + label : ''}`, '#fb7185');
+        if (state.enemy.hp <= 0) {
+          onEnemyDefeated();
+        }
+      }
+
+      function pushEnemyTimer(seconds) {
+        state.enemy.attackRemaining += seconds;
+        if (state.enemy.attackRemaining > state.enemy.attackMaxShown) {
+          state.enemy.attackMaxShown = state.enemy.attackRemaining;
+        }
+        spawnFloat('enemy-floats', `+${seconds.toFixed(1)}s`, '#fbbf24');
+      }
+
+      function triggerEnergyFill() {
+        if (state.player.energy < MAX_ENERGY) {
+          state.player.energy += 1;
+        }
+        drawCard();
+      }
+
+      /* ---------- Play Card ---------- */
+      function playCard(cardUid) {
+        if (paused || modalOpen || !state) return;
+        const idx = state.hand.findIndex((c) => c.uid === cardUid);
+        if (idx < 0) return;
+        const card = state.hand[idx];
+        const def = CARD_DEFS[card.defId];
+        if (!def || state.player.energy < def.cost) return;
+
+        // Pay cost & move card to Played Pile
+        state.player.energy -= def.cost;
+        state.hand.splice(idx, 1);
+        state.playedPile.push(card);
+
+        const p = state.player;
+        const e = state.enemy;
+
+        switch (def.id) {
+          case 'cleave':
+            dealDamageToEnemy(6);
+            setTicker('Cleave deals 6 damage.');
+            break;
+          case 'raise_shield':
+            addShield(5, 2.5);
+            setTicker('Raise Shield: +5 Shield (2.5s).');
+            break;
+          case 'shield_bash':
+            dealDamageToEnemy(3);
+            if (e.hp > 0) pushEnemyTimer(0.8);
+            setTicker('Shield Bash: 3 dmg & delayed enemy 0.8s.');
+            break;
+          case 'quick_slash':
+            dealDamageToEnemy(3);
+            setTicker('Quick Slash deals 3 damage.');
+            break;
+          case 'pommel_strike':
+            dealDamageToEnemy(4);
+            if (e.hp > 0) pushEnemyTimer(1.0);
+            setTicker('Pommel Strike: 4 dmg & delayed enemy 1.0s.');
+            break;
+          case 'heavy_swing':
+            dealDamageToEnemy(14);
+            setTicker('Heavy Swing slams for 14 damage!');
+            break;
+          case 'twin_cut':
+            dealDamageToEnemy(6);
+            if (e.hp > 0) dealDamageToEnemy(6);
+            setTicker('Twin Cut hits twice (6 + 6)!');
+            break;
+          case 'execute': {
+            const low = e.hp < e.maxHp * 0.4;
+            dealDamageToEnemy(low ? 24 : 12, low ? 'EXEC!' : '');
+            setTicker(low ? 'Execute! Double damage (24)!' : 'Execute deals 12 damage.');
+            break;
+          }
+          case 'overhead_slam':
+            dealDamageToEnemy(24);
+            if (e.hp > 0) pushEnemyTimer(1.5);
+            setTicker('Overhead Slam: 24 dmg & delayed enemy 1.5s!');
+            break;
+          case 'iron_guard':
+            addShield(11, 4.0);
+            setTicker('Iron Guard: +11 Shield (4.0s).');
+            break;
+          case 'buckler_snap':
+            if (e.attackRemaining < 0.6) {
+              p.negateNextHit = true;
+              p.energy = Math.min(MAX_ENERGY, p.energy + 1);
+              spawnFloat('player-floats', 'PARRY READY! +1⚡', '#fde047');
+              setTicker('Buckler Snap timed right! Next hit negated & +1 Energy refunded.');
+            } else {
+              spawnFloat('player-floats', 'Too early!', '#94a3b8');
+              setTicker('Buckler Snap missed the <0.6s window.');
+            }
+            break;
+          case 'counter_stance':
+            addShield(6, 2.0);
+            p.counterTimer = 2.0;
+            setTicker('Counter Stance: +6 Shield & retaliate 7 dmg (2.0s).');
+            break;
+          case 'brace_for_impact':
+            p.energyPauseTimer = 1.0;
+            addShield(14, 3.5);
+            setTicker('Brace for Impact: +14 Shield (3.5s), Energy paused 1.0s.');
+            break;
+          case 'scrap': {
+            let discardedMsg = 'no other card to scrap';
+            if (state.hand.length > 0) {
+              const tossed = state.hand.shift();
+              state.discardedPile.push(tossed);
+              pulseClass('btn-pile-discard', 'burn-flash');
+              discardedMsg = `discarded ${CARD_DEFS[tossed.defId].name}`;
+              spawnFloat('player-floats', `Scrap ${CARD_DEFS[tossed.defId].name}`, '#f97316');
+            }
+            p.energy = Math.min(MAX_ENERGY, p.energy + 1);
+            setTicker(`Scrap: ${discardedMsg}, +1 Energy.`);
+            break;
+          }
+          case 'grudge_strike': {
+            const bonus = state.discardedPile.length * 3;
+            const total = 5 + bonus;
+            dealDamageToEnemy(total);
+            setTicker(`Grudge Strike deals ${total} dmg (5 + ${bonus}).`);
+            break;
+          }
+          case 'adrenaline':
+            p.adrenalineTimer = 4.0;
+            spawnFloat('player-floats', 'ENERGY +50%!', '#fbbf24');
+            setTicker('Adrenaline: Energy timer fills 50% faster (4.0s).');
+            break;
+          case 'recover':
+            if (state.discardedPile.length > 0) {
+              const rIdx = Math.floor(Math.random() * state.discardedPile.length);
+              const recovered = state.discardedPile.splice(rIdx, 1)[0];
+              if (state.hand.length < MAX_HAND) {
+                state.hand.push(recovered);
+                spawnFloat('player-floats', `+${CARD_DEFS[recovered.defId].name}`, '#34d399');
+                setTicker(`Recovered ${CARD_DEFS[recovered.defId].name} from Discarded Pile!`);
+              } else {
+                state.discardedPile.push(recovered);
+                setTicker('Hand full — could not recover.');
+              }
+            } else {
+              spawnFloat('player-floats', 'Discard empty', '#94a3b8');
+              setTicker('Recover: Discarded Pile is empty.');
+            }
+            break;
+          case 'second_wind': {
+            const heal = 5 + state.discardedPile.length;
+            const actual = Math.min(p.maxHp - p.hp, heal);
+            p.hp += actual;
+            pulseClass('player-panel', 'heal-flash');
+            spawnFloat('player-floats', `+${heal} HP`, '#34d399');
+            setTicker(`Second Wind heals ${actual} HP (+${state.discardedPile.length} from Discard).`);
+            break;
+          }
+          case 'bloodlust':
+            dealDamageToEnemy(10);
+            p.energyProgress = 0;
+            triggerEnergyFill();
+            spawnFloat('player-floats', 'ENERGY FULL!', '#38bdf8');
+            setTicker('Bloodlust: 10 dmg & Energy timer instantly filled!');
+            break;
+        }
+
+        renderAll();
+      }
+
+      /* ---------- Enemy Attack ---------- */
+      function enemyAttack() {
+        const p = state.player;
+        const rawDmg = settings.dummyDmg;
+
+        if (p.negateNextHit) {
+          p.negateNextHit = false;
+          pulseClass('player-panel', 'block-flash');
+          spawnFloat('player-floats', 'NEGATED!', '#fde047');
+          setTicker('Buckler Snap negated the dummy hit!');
+          return;
+        }
+
+        let remaining = rawDmg;
+        // Sort shields so earliest expiring absorbs first
+        p.shields.sort((a, b) => a.remaining - b.remaining);
+        for (const s of p.shields) {
+          if (remaining <= 0) break;
+          const absorb = Math.min(s.amount, remaining);
+          s.amount -= absorb;
+          remaining -= absorb;
+        }
+        p.shields = p.shields.filter((s) => s.amount > 0);
+
+        if (remaining > 0) {
+          p.hp = Math.max(0, p.hp - remaining);
+          pulseClass('player-panel', 'dmg-flash');
+          spawnFloat('player-floats', `-${remaining} HP`, '#fb7185');
+          setTicker(`Dummy hit for ${rawDmg} (${rawDmg - remaining} blocked, ${remaining} HP).`);
+        } else {
+          pulseClass('player-panel', 'block-flash');
+          spawnFloat('player-floats', `BLOCKED ${rawDmg}`, '#60a5fa');
+          setTicker(`Shield blocked all ${rawDmg} damage!`);
+        }
+
+        if (p.counterTimer > 0 && state.enemy.hp > 0) {
+          p.counterTimer = 0;
+          dealDamageToEnemy(7, 'COUNTER');
+          setTicker('Counter Stance struck back for 7 damage!');
+        }
+
+        if (p.hp <= 0) {
+          modalOpen = true;
+          document.getElementById('defeat-sub').textContent = `You reached Fight #${state.fight} with ${state.masterDeck.length} cards.`;
+          document.getElementById('defeat-modal').classList.add('open');
+        }
+      }
+
+      /* ---------- Reward Draft ---------- */
+      function onEnemyDefeated() {
+        modalOpen = true;
+        const pool = shuffle([...REWARD_POOL_IDS]).slice(0, 3);
+        const list = document.getElementById('reward-list');
+        list.innerHTML = pool.map((id) => {
+          const d = CARD_DEFS[id];
+          return `
+            <button class="card-btn type-${d.type} r-${d.rarity}" data-reward="${d.id}" type="button">
+              <div class="card-cost">${d.cost}</div>
+              <div class="card-body">
+                <div class="card-top">
+                  <span class="card-name">${d.name}</span>
+                  <span class="card-rarity">${d.rarity}</span>
+                </div>
+                <div class="card-desc">${d.desc}</div>
+              </div>
+              <div class="card-badge">
+                <span class="pill-val">${d.badge}</span>
+                ${d.tempo ? `<span class="pill-tempo">${d.tempo}</span>` : ''}
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        list.querySelectorAll('[data-reward]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.reward;
+            state.masterDeck.push(makeCard(id));
+            nextFight();
+          });
+        });
+
+        document.getElementById('reward-modal').classList.add('open');
+      }
+
+      function nextFight() {
+        closeAllModals();
+        modalOpen = false;
+        state.fight += 1;
+        startFight();
+      }
+
+      document.getElementById('btn-skip-reward').addEventListener('click', nextFight);
+      document.getElementById('btn-retry-run').addEventListener('click', initRun);
+
+      /* ---------- Pile Viewer ---------- */
+      function openPile(kind) {
+        viewingPile = kind;
+        const map = {
+          draw: { title: 'Draw Pile', sub: 'Reshuffles from Played Pile when empty.', cards: state.drawPile },
+          played: { title: 'Played Pile', sub: 'Reshuffles into Draw Pile when empty.', cards: state.playedPile },
+          discard: { title: 'Discarded Pile', sub: 'Permanently burned — never reshuffles into Draw Pile.', cards: state.discardedPile }
+        };
+        const info = map[kind];
+        document.getElementById('pile-modal-title').textContent = `${info.title} (${info.cards.length})`;
+        document.getElementById('pile-modal-sub').textContent = info.sub;
+        const list = document.getElementById('pile-modal-list');
+        if (!info.cards.length) {
+          list.innerHTML = `<div class="pile-item"><span>Empty</span></div>`;
+        } else {
+          list.innerHTML = info.cards.map((c) => {
+            const d = CARD_DEFS[c.defId];
+            return `
+              <div class="pile-item r-${d.rarity}">
+                <b>${d.name} (${d.cost}⚡) · ${d.rarity}</b>
+                <span>${d.desc}</span>
+              </div>
+            `;
+          }).join('');
+        }
+        document.getElementById('pile-modal').classList.add('open');
+      }
+
+      function closeAllModals() {
+        document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.remove('open'));
+        viewingPile = null;
+      }
+
+      document.getElementById('btn-pile-draw').addEventListener('click', () => openPile('draw'));
+      document.getElementById('btn-pile-played').addEventListener('click', () => openPile('played'));
+      document.getElementById('btn-pile-discard').addEventListener('click', () => openPile('discard'));
+      document.getElementById('btn-close-pile').addEventListener('click', () => {
+        document.getElementById('pile-modal').classList.remove('open');
+        viewingPile = null;
+      });
+
+      /* ---------- Controls ---------- */
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        paused = !paused;
+        renderPauseUI();
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', initRun);
+
+      document.getElementById('btn-tune').addEventListener('click', () => {
+        document.getElementById('tune-panel').classList.toggle('open');
+      });
+
+      document.getElementById('sl-spd').addEventListener('input', (e) => {
+        settings.dummyInterval = Number(e.target.value);
+        document.getElementById('val-spd').textContent = `${settings.dummyInterval.toFixed(1)}s`;
+        if (state && state.enemy.attackRemaining > settings.dummyInterval) {
+          state.enemy.attackRemaining = settings.dummyInterval;
+        }
+        if (state) state.enemy.attackMaxShown = Math.max(settings.dummyInterval, state.enemy.attackRemaining);
+      });
+
+      document.getElementById('sl-dmg').addEventListener('input', (e) => {
+        settings.dummyDmg = Number(e.target.value);
+        document.getElementById('val-dmg').textContent = String(settings.dummyDmg);
+      });
+
+      document.getElementById('sl-hp').addEventListener('input', (e) => {
+        settings.dummyMaxHp = Number(e.target.value);
+        document.getElementById('val-hp').textContent = String(settings.dummyMaxHp);
+      });
+
+      function renderPauseUI() {
+        const btn = document.getElementById('btn-pause');
+        const banner = document.getElementById('pause-banner');
+        btn.classList.toggle('paused', paused);
+        btn.textContent = paused ? '▶ Resume' : '⏸ Pause';
+        banner.classList.toggle('show', paused);
+      }
+
+      /* ---------- Rendering ---------- */
+      function renderDynamicBars() {
+        if (!state) return;
+        const p = state.player;
+        const e = state.enemy;
+
+        document.getElementById('enemy-hp-text').textContent = `${e.hp} / ${e.maxHp}`;
+        document.getElementById('enemy-hp-bar').style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+
+        const atkPct = Math.max(0, Math.min(100, (e.attackRemaining / Math.max(0.1, e.attackMaxShown)) * 100));
+        const atkBar = document.getElementById('enemy-atk-bar');
+        atkBar.style.width = `${atkPct}%`;
+        const parryNow = e.attackRemaining < 0.6;
+        const warnNow = !parryNow && e.attackRemaining < 1.2;
+        atkBar.classList.toggle('parry-window', parryNow);
+        document.getElementById('enemy-atk-text').textContent = `Incoming hit in ${Math.max(0, e.attackRemaining).toFixed(1)}s · ${settings.dummyDmg} dmg`;
+        document.getElementById('parry-window-tag').textContent = parryNow ? 'PARRY WINDOW!' : (warnNow ? 'BLOCK!' : '');
+        const handArea = document.getElementById('hand-area');
+        handArea.classList.toggle('threat-parry', parryNow);
+        handArea.classList.toggle('threat-warn', warnNow);
+
+        document.getElementById('player-hp-text').textContent = `${p.hp} / ${p.maxHp}`;
+        document.getElementById('player-hp-bar').style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
+
+        // Shield bar
+        const shTotal = totalShield();
+        const shWrap = document.getElementById('shield-bar-wrap');
+        if (shTotal > 0 && p.shields.length) {
+          shWrap.style.display = 'block';
+          const longest = p.shields.reduce((a, b) => (b.remaining > a.remaining ? b : a));
+          document.getElementById('shield-total-label').textContent = `Shield: ${shTotal}`;
+          document.getElementById('shield-time-label').textContent = `${longest.remaining.toFixed(1)}s`;
+          document.getElementById('shield-bar').style.width = `${Math.max(0, (longest.remaining / longest.max) * 100)}%`;
+        } else {
+          shWrap.style.display = 'none';
+        }
+
+        // Buff pills
+        const buffs = [];
+        if (p.negateNextHit) buffs.push(`<span class="buff-pill buff-negate">🛡 Negate Next Hit</span>`);
+        if (p.counterTimer > 0) buffs.push(`<span class="buff-pill buff-counter">↩ Counter ${p.counterTimer.toFixed(1)}s</span>`);
+        if (p.adrenalineTimer > 0) buffs.push(`<span class="buff-pill buff-adren">⚡ +50% Spd ${p.adrenalineTimer.toFixed(1)}s</span>`);
+        if (p.energyPauseTimer > 0) buffs.push(`<span class="buff-pill buff-epause">⏸ Energy Paused ${p.energyPauseTimer.toFixed(1)}s</span>`);
+        document.getElementById('buff-row').innerHTML = buffs.join('');
+
+        // Energy bar
+        const eBar = document.getElementById('energy-bar');
+        const ePct = Math.max(0, Math.min(100, (p.energyProgress / BASE_ENERGY_INTERVAL) * 100));
+        eBar.style.width = `${ePct}%`;
+        eBar.classList.toggle('adrenaline', p.adrenalineTimer > 0);
+        eBar.classList.toggle('paused-self', p.energyPauseTimer > 0);
+        const effRate = p.energyPauseTimer > 0 ? 0 : (p.adrenalineTimer > 0 ? 1.5 : 1);
+        const rem = effRate > 0 ? ((BASE_ENERGY_INTERVAL - p.energyProgress) / effRate).toFixed(1) + 's' : 'PAUSED';
+        document.getElementById('energy-timer-text').textContent = `${p.energy}/${MAX_ENERGY} · ${rem}`;
+
+        // Update parry glow on Buckler Snap button
+        document.querySelectorAll('.card-btn[data-card-id="buckler_snap"]').forEach((b) => {
+          b.classList.toggle('parry-ready', parryNow && p.energy >= 1);
+        });
+      }
+
+      function renderAll() {
+        if (!state) return;
+        renderPauseUI();
+        document.getElementById('fight-label').textContent = `Warrior · Fight #${state.fight} (${state.masterDeck.length} cards)`;
+
+        const pips = document.getElementById('energy-pips');
+        pips.innerHTML = Array.from({ length: MAX_ENERGY }, (_, i) => {
+          const on = i < state.player.energy;
+          return `<div class="pip ${on ? 'on' : ''}">${on ? '⚡' : ''}</div>`;
+        }).join('');
+
+        document.getElementById('count-draw').textContent = String(state.drawPile.length);
+        document.getElementById('count-played').textContent = String(state.playedPile.length);
+        document.getElementById('count-discard').textContent = String(state.discardedPile.length);
+        document.getElementById('hand-count').textContent = String(state.hand.length);
+        document.getElementById('ticker').textContent = state.ticker;
+
+        const handEl = document.getElementById('hand-list');
+        if (!state.hand.length) {
+          handEl.innerHTML = `<div style="text-align:center;color:var(--dim);font-size:0.8rem;padding:18px 8px;">Waiting for next card draw…</div>`;
+        } else {
+          const discCount = state.discardedPile.length;
+          const enemyLow = state.enemy.hp < state.enemy.maxHp * 0.4;
+          const parryNow = state.enemy.attackRemaining < 0.6;
+          handEl.innerHTML = state.hand.map((c, idx) => {
+            const d = CARD_DEFS[c.defId];
+            const canPlay = !paused && !modalOpen && state.player.energy >= d.cost;
+            let badgeText = d.badge;
+            if (d.id === 'grudge_strike') badgeText = `⚔ ${5 + discCount * 3}`;
+            if (d.id === 'second_wind') badgeText = `💚 ${5 + discCount}`;
+            if (d.id === 'execute' && enemyLow) badgeText = '⚔ 24!';
+            const parryCls = d.id === 'buckler_snap' && parryNow && state.player.energy >= d.cost ? 'parry-ready' : '';
+            const execCls = d.id === 'execute' && enemyLow && state.player.energy >= d.cost ? 'exec-ready' : '';
+            return `
+              <button class="card-btn type-${d.type} r-${d.rarity} ${parryCls} ${execCls}" data-uid="${c.uid}" data-card-id="${d.id}" type="button" ${canPlay ? '' : 'disabled'}>
+                <div class="card-cost">${d.cost}</div>
+                <div class="card-body">
+                  <div class="card-top">
+                    <span class="card-name">${idx === 0 ? '▸ ' : ''}${d.name}</span>
+                    <span class="card-rarity">${d.rarity}</span>
+                  </div>
+                  <div class="card-desc">${d.desc}</div>
+                </div>
+                <div class="card-badge">
+                  <span class="pill-val">${badgeText}</span>
+                  ${d.tempo ? `<span class="pill-tempo">${d.tempo}</span>` : ''}
+                </div>
+              </button>
+            `;
+          }).join('');
+
+          handEl.querySelectorAll('.card-btn').forEach((btn) => {
+            btn.addEventListener('click', () => playCard(Number(btn.dataset.uid)));
+          });
+        }
+
+        renderDynamicBars();
+      }
+
+      /* ---------- Real-Time Loop ---------- */
+      function tick(now) {
+        const dt = Math.min(0.1, (now - lastFrame) / 1000);
+        lastFrame = now;
+
+        if (state && !paused && !modalOpen && !viewingPile) {
+          const p = state.player;
+          const e = state.enemy;
+          let needsHandRender = false;
+
+          // Tick shields
+          if (p.shields.length) {
+            const before = p.shields.length;
+            p.shields.forEach((s) => { s.remaining -= dt; });
+            p.shields = p.shields.filter((s) => s.remaining > 0);
+            if (p.shields.length !== before) needsHandRender = true;
+          }
+
+          // Tick status timers
+          if (p.counterTimer > 0) p.counterTimer = Math.max(0, p.counterTimer - dt);
+          if (p.adrenalineTimer > 0) p.adrenalineTimer = Math.max(0, p.adrenalineTimer - dt);
+          if (p.energyPauseTimer > 0) {
+            p.energyPauseTimer = Math.max(0, p.energyPauseTimer - dt);
+          } else {
+            const rate = p.adrenalineTimer > 0 ? 1.5 : 1;
+            p.energyProgress += dt * rate;
+            if (p.energyProgress >= BASE_ENERGY_INTERVAL) {
+              p.energyProgress -= BASE_ENERGY_INTERVAL;
+              triggerEnergyFill();
+              needsHandRender = true;
+            }
+          }
+
+          // Tick enemy attack
+          e.attackRemaining -= dt;
+          if (e.attackRemaining <= 0) {
+            e.attackRemaining = settings.dummyInterval;
+            e.attackMaxShown = settings.dummyInterval;
+            enemyAttack();
+            needsHandRender = true;
+          }
+
+          if (needsHandRender) renderAll();
+          else renderDynamicBars();
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      initRun();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

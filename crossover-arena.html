@@ -1,0 +1,2467 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Crossover Arena">
+  <title>Crossover Arena</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --bg-elev: #121722;
+      --card: #161d2b;
+      --card-2: #1d2638;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.17);
+      --text: #f3f6ff;
+      --text-dim: #9aa8c7;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --emerald: #34d399;
+      --pink: #f472b6;
+      --danger: #fb7185;
+      --amber: #fbbf24;
+      --common: #94a3b8;
+      --rare: #38bdf8;
+      --epic: #c084fc;
+      --legendary: #fbbf24;
+      --radius: 16px;
+      --radius-sm: 11px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #07090d;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      position: relative;
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: radial-gradient(circle at 15% -5%, rgba(56, 189, 248, 0.12), transparent 45%),
+                  radial-gradient(circle at 90% 5%, rgba(192, 132, 252, 0.11), transparent 45%),
+                  var(--bg);
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid rgba(255, 255, 255, 0.04);
+      border-right: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(12px + var(--safe-top)) 14px 12px;
+      background: rgba(11, 14, 20, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+      background: linear-gradient(135deg, var(--accent), var(--epic));
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    .coin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: var(--amber);
+      font-weight: 800;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      padding: 14px 14px calc(86px + var(--safe-bottom));
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeUp 0.18s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      z-index: 25;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 8px 8px calc(8px + var(--safe-bottom));
+      background: rgba(13, 17, 26, 0.94);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      border-radius: 12px;
+      padding: 8px 4px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 52px;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-btn .ico {
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      color: #fff;
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .nav-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Shared Controls */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      margin-bottom: 11px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .muted {
+      color: var(--text-dim);
+      font-size: 0.78rem;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-row > .btn {
+      flex: 1;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      min-height: 46px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, filter 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 11px;
+      font-size: 0.76rem;
+      border-radius: 9px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      border-color: transparent;
+      color: #111827;
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      border-color: transparent;
+      color: #062118;
+    }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.16);
+      border-color: rgba(251, 113, 133, 0.4);
+      color: #fda4af;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.045);
+      border-color: var(--border);
+    }
+
+    /* Rarity styling */
+    .r-Common { --rc: var(--common); }
+    .r-Rare { --rc: var(--rare); }
+    .r-Epic { --rc: var(--epic); }
+    .r-Legendary { --rc: var(--legendary); }
+
+    .rarity-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--rc);
+      border: 1px solid color-mix(in srgb, var(--rc) 50%, transparent);
+      background: color-mix(in srgb, var(--rc) 13%, transparent);
+    }
+
+    .awk-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #6ee7b7;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    /* Filter Chips */
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-dim);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #fff;
+    }
+
+    /* Inputs */
+    .field {
+      margin-bottom: 11px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      outline: none;
+      min-height: 44px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    /* Roster Cards */
+    .char-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--rc);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .char-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .char-name {
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .char-series {
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .badge-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      justify-content: flex-end;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 8px 0;
+    }
+
+    .stat-mini {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 8px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    .stat-mini span {
+      display: block;
+      font-size: 0.62rem;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .stat-mini strong {
+      font-size: 0.86rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .char-meta {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      line-height: 1.4;
+      margin-bottom: 9px;
+    }
+
+    .char-meta b {
+      color: var(--text);
+    }
+
+    /* Gacha */
+    .gacha-hero {
+      text-align: center;
+      padding: 18px 14px;
+      background: linear-gradient(160deg, rgba(129, 140, 248, 0.16), rgba(251, 191, 36, 0.08));
+      border: 1px solid rgba(192, 132, 252, 0.28);
+    }
+
+    .gacha-hero h2 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .rates-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 14px;
+    }
+
+    .pull-results {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .pull-results.single {
+      grid-template-columns: 1fr;
+    }
+
+    .pull-card {
+      background: var(--card-2);
+      border: 2px solid var(--rc);
+      border-radius: 14px;
+      padding: 11px 10px;
+      text-align: center;
+      opacity: 0;
+      transform: scale(0.72) rotateY(35deg);
+      animation: pullPop 0.34s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+    }
+
+    .pull-card.r-Legendary {
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.42);
+      background: linear-gradient(160deg, rgba(251, 191, 36, 0.16), var(--card-2));
+    }
+
+    .pull-card.r-Epic {
+      box-shadow: 0 0 16px rgba(192, 132, 252, 0.32);
+    }
+
+    @keyframes pullPop {
+      to {
+        opacity: 1;
+        transform: scale(1) rotateY(0deg);
+      }
+    }
+
+    .pull-tag {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 800;
+    }
+
+    .pull-new {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+    }
+
+    .pull-dupe {
+      background: rgba(52, 211, 153, 0.2);
+      color: #6ee7b7;
+    }
+
+    .coll-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.035);
+      border-left: 3px solid var(--rc);
+      margin-bottom: 7px;
+    }
+
+    /* Arena */
+    .segmented {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+    }
+
+    .segmented button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 8px 6px;
+      min-height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .pick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .pick-chip {
+      text-align: left;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--rc);
+      background: var(--bg-elev);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 48px;
+    }
+
+    .pick-chip.selected {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .pick-name {
+      font-size: 0.8rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .pick-sub {
+      font-size: 0.65rem;
+      color: var(--text-dim);
+    }
+
+    .pick-count {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Visual Bracket */
+    .bracket-round {
+      margin-bottom: 12px;
+    }
+
+    .round-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .match-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 7px;
+    }
+
+    .match-card.current {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25);
+    }
+
+    .match-slot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .match-slot + .match-slot {
+      border-top: 1px solid var(--border);
+    }
+
+    .match-slot.winner {
+      background: rgba(52, 211, 153, 0.12);
+      color: #6ee7b7;
+    }
+
+    .match-slot.loser {
+      opacity: 0.45;
+    }
+
+    .match-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--rc, var(--text-dim));
+      flex-shrink: 0;
+    }
+
+    .slot-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .slot-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Live Fighter Bars */
+    .vs-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .hp-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 9px;
+    }
+
+    .hp-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .hp-head span:first-child {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hp-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .hp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #34d399, #38bdf8);
+      transition: width 0.2s ease;
+    }
+
+    .hp-fill.low {
+      background: linear-gradient(90deg, #fb7185, #f59e0b);
+    }
+
+    /* Battle Log */
+    .battle-log {
+      background: #0a0d13;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      max-height: 250px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .log-line {
+      padding: 4px 7px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .log-turn {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      background: transparent;
+      padding: 2px 2px 0;
+      font-weight: 800;
+    }
+
+    .log-crit {
+      background: rgba(251, 191, 36, 0.14);
+      color: #fde68a;
+      border-left: 3px solid var(--amber);
+    }
+
+    .log-sig {
+      background: rgba(192, 132, 252, 0.15);
+      color: #e9d5ff;
+      border-left: 3px solid var(--epic);
+    }
+
+    .log-passive {
+      background: rgba(52, 211, 153, 0.13);
+      color: #a7f3d0;
+      border-left: 3px solid var(--emerald);
+    }
+
+    .log-ko {
+      background: rgba(56, 189, 248, 0.18);
+      color: #fff;
+      font-weight: 800;
+      border-left: 3px solid var(--accent);
+      text-align: center;
+    }
+
+    .champ-banner {
+      text-align: center;
+      padding: 16px 12px;
+      border-radius: 14px;
+      background: linear-gradient(155deg, rgba(251, 191, 36, 0.2), rgba(56, 189, 248, 0.12));
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      margin-bottom: 11px;
+    }
+
+    .champ-banner h3 {
+      margin: 4px 0;
+      font-size: 1.25rem;
+      color: var(--amber);
+    }
+
+    /* History */
+    .hist-item {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .hist-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .leader-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 11px;
+      background: var(--bg-elev);
+      border-left: 3px solid var(--rc);
+      margin-bottom: 7px;
+      font-size: 0.82rem;
+    }
+
+    .leader-stats {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    /* Modal Bottom Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-bottom: none;
+      border-radius: 22px 22px 0 0;
+      padding: 16px 15px calc(20px + var(--safe-bottom));
+      animation: slideUp 0.2s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0.4; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+
+    .icon-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 80;
+      max-width: 90vw;
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--text-dim);
+      font-size: 0.84rem;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">⚔️</div>
+        <div>
+          <h1>Crossover Arena</h1>
+          <span>1v1 Tournament &amp; Gacha</span>
+        </div>
+      </div>
+      <div class="coin-pill" id="coin-display" aria-label="Arena Coins">🪙 1,000</div>
+    </header>
+
+    <main class="main">
+      <!-- ROSTER TAB -->
+      <section id="tab-roster" class="tab-panel active" aria-label="Roster">
+        <div class="btn-row" style="margin-bottom: 10px;">
+          <button class="btn btn-primary" id="btn-add-char" type="button">＋ New Fighter</button>
+          <button class="btn btn-ghost" id="btn-json-modal" type="button" style="flex: 0.65;">⇄ JSON</button>
+        </div>
+
+        <div class="field" style="margin-bottom: 8px;">
+          <input type="text" id="roster-search" placeholder="Search name or universe…">
+        </div>
+
+        <div class="chips" id="roster-filters" role="tablist" aria-label="Filter by rarity">
+          <button class="chip active" data-filter="All" type="button">All</button>
+          <button class="chip" data-filter="Legendary" type="button">Legendary</button>
+          <button class="chip" data-filter="Epic" type="button">Epic</button>
+          <button class="chip" data-filter="Rare" type="button">Rare</button>
+          <button class="chip" data-filter="Common" type="button">Common</button>
+        </div>
+
+        <div id="roster-list"></div>
+      </section>
+
+      <!-- GACHA TAB -->
+      <section id="tab-gacha" class="tab-panel" aria-label="Gacha">
+        <div class="card gacha-hero">
+          <h2>Summon Banner</h2>
+          <div class="muted">Pull fighters from your custom roster. Dupes grant <strong>Awakening (+5% HP &amp; ATK)</strong>!</div>
+          <div class="rates-row">
+            <span class="rarity-badge r-Common">Common 50%</span>
+            <span class="rarity-badge r-Rare">Rare 30%</span>
+            <span class="rarity-badge r-Epic">Epic 15%</span>
+            <span class="rarity-badge r-Legendary">Legendary 5%</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btn-pull-1" type="button">Pull 1× · 🪙 100</button>
+            <button class="btn btn-gold" id="btn-pull-10" type="button">Pull 10× · 🪙 900</button>
+          </div>
+        </div>
+
+        <div id="gacha-results-wrap" class="card hidden">
+          <div class="section-head">
+            <h3 class="section-title">Summon Results</h3>
+            <button class="btn btn-sm btn-ghost" id="btn-clear-pulls" type="button">Clear</button>
+          </div>
+          <div id="gacha-results" class="pull-results"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h3 class="section-title">Collection &amp; Awakening</h3>
+            <span class="muted" id="coll-summary">0 / 0</span>
+          </div>
+          <div id="collection-list"></div>
+        </div>
+      </section>
+
+      <!-- ARENA TAB -->
+      <section id="tab-arena" class="tab-panel" aria-label="Arena">
+        <div id="arena-setup">
+          <div class="card">
+            <div class="section-head">
+              <h3 class="section-title">New Tournament</h3>
+              <span class="muted" id="arena-pick-count">0 / 8</span>
+            </div>
+
+            <div class="field">
+              <label>Bracket Size</label>
+              <div class="segmented" id="size-selector">
+                <button type="button" data-size="4">4 Fighters (🪙250)</button>
+                <button type="button" data-size="8" class="active">8 Fighters (🪙500)</button>
+                <button type="button" data-size="16">16 (🪙1000)</button>
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-bottom: 8px;">
+              <button class="btn btn-ghost btn-sm" id="btn-random-fill" type="button">🎲 Random Fill</button>
+              <button class="btn btn-ghost btn-sm" id="btn-clear-picks" type="button">Clear Picks</button>
+            </div>
+
+            <button class="btn btn-primary" id="btn-start-bracket" type="button" style="width: 100%;" disabled>Generate Bracket</button>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <h3 class="section-title">Tap to Select Fighters</h3>
+              <span class="muted">Tap again to remove</span>
+            </div>
+            <div id="arena-pick-grid" class="pick-grid"></div>
+          </div>
+        </div>
+
+        <div id="arena-live" class="hidden">
+          <div id="champ-banner" class="champ-banner hidden"></div>
+
+          <div class="card">
+            <div class="section-head">
+              <h3 class="section-title" id="arena-round-heading">Bracket</h3>
+              <button class="btn btn-sm btn-ghost" id="btn-new-tourney" type="button">New Bracket</button>
+            </div>
+
+            <div class="field" style="margin-bottom: 9px;">
+              <label>Combat Speed</label>
+              <div class="segmented" id="speed-selector">
+                <button type="button" data-speed="slow">Slow</button>
+                <button type="button" data-speed="fast" class="active">Fast</button>
+                <button type="button" data-speed="instant">Instant</button>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn btn-primary" id="btn-run-match" type="button">▶ Run Match</button>
+              <button class="btn btn-emerald" id="btn-fast-sim" type="button">⚡ Fast Sim All</button>
+            </div>
+          </div>
+
+          <div class="card" id="battle-panel">
+            <div class="section-head">
+              <h3 class="section-title">Battle Log</h3>
+              <span class="muted" id="battle-match-label">Ready</span>
+            </div>
+            <div id="vs-bars" class="vs-bars hidden"></div>
+            <div id="battle-log" class="battle-log">
+              <div class="empty-state" style="padding: 12px;">Tap <strong>Run Match</strong> to start the next 1v1 fight.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <h3 class="section-title">Tournament Bracket</h3>
+              <span class="muted" id="bracket-reward-tag"></span>
+            </div>
+            <div id="bracket-view"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY TAB -->
+      <section id="tab-history" class="tab-panel" aria-label="History">
+        <div class="segmented" id="hist-subnav" style="margin-bottom: 11px;">
+          <button type="button" data-sub="tournaments" class="active">Past Tournaments</button>
+          <button type="button" data-sub="records">W / L Records</button>
+        </div>
+
+        <div id="hist-tournaments"></div>
+        <div id="hist-records" class="hidden"></div>
+
+        <div class="btn-row" style="margin-top: 8px;">
+          <button class="btn btn-danger btn-sm" id="btn-clear-history" type="button">Clear History &amp; Records</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-btn active" data-tab="roster" type="button">
+        <span class="ico">🧑‍🚀</span>
+        <span>Roster</span>
+      </button>
+      <button class="nav-btn" data-tab="gacha" type="button">
+        <span class="ico">🎰</span>
+        <span>Gacha</span>
+      </button>
+      <button class="nav-btn" data-tab="arena" type="button">
+        <span class="ico">🏟️</span>
+        <span>Arena</span>
+      </button>
+      <button class="nav-btn" data-tab="history" type="button">
+        <span class="ico">🏆</span>
+        <span>History</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Character Editor Modal -->
+  <div class="modal-backdrop" id="char-modal" role="dialog" aria-modal="true" aria-labelledby="char-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="char-modal-title">New Fighter</h3>
+        <button class="icon-close" data-close="char-modal" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="char-form">
+        <input type="hidden" id="f-id">
+        <div class="field">
+          <label for="f-name">Name</label>
+          <input type="text" id="f-name" maxlength="32" required placeholder="e.g. Nova Striker">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="f-series">Universe / Series</label>
+            <input type="text" id="f-series" maxlength="28" required placeholder="e.g. Sci-Fi Core">
+          </div>
+          <div class="field">
+            <label for="f-rarity">Rarity</label>
+            <select id="f-rarity">
+              <option value="Common">Common</option>
+              <option value="Rare">Rare</option>
+              <option value="Epic">Epic</option>
+              <option value="Legendary">Legendary</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="f-hp">HP</label>
+            <input type="number" id="f-hp" min="50" max="5000" required value="320">
+          </div>
+          <div class="field">
+            <label for="f-atk">Attack</label>
+            <input type="number" id="f-atk" min="5" max="1000" required value="55">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="f-spd">Speed</label>
+            <input type="number" id="f-spd" min="1" max="300" required value="65">
+          </div>
+          <div class="field">
+            <label for="f-crit">Crit Chance (%)</label>
+            <input type="number" id="f-crit" min="0" max="100" required value="15">
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-sig">Signature Move</label>
+          <input type="text" id="f-sig" maxlength="36" required placeholder="e.g. Astral Breaker">
+        </div>
+        <div class="field">
+          <label for="f-passive">Passive Ability</label>
+          <select id="f-passive"></select>
+        </div>
+        <div class="btn-row" style="margin-top: 12px;">
+          <button class="btn btn-ghost" data-close="char-modal" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Fighter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Export/Import JSON Modal -->
+  <div class="modal-backdrop" id="json-modal" role="dialog" aria-modal="true" aria-labelledby="json-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="json-modal-title">Export / Import JSON</h3>
+        <button class="icon-close" data-close="json-modal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="muted" style="margin-bottom: 10px;">
+        Back up your custom roster, Awakening levels, coins, and history—or share a custom character pack with friends.
+      </div>
+      <div class="btn-row" style="margin-bottom: 10px;">
+        <button class="btn btn-primary btn-sm" id="btn-export-file" type="button">⬇ Download JSON</button>
+        <button class="btn btn-ghost btn-sm" id="btn-copy-json" type="button">📋 Copy Text</button>
+      </div>
+      <div class="field">
+        <label for="json-file-input">Import from File</label>
+        <input type="file" id="json-file-input" accept="application/json,.json" style="padding: 8px; min-height: 42px;">
+      </div>
+      <div class="field">
+        <label for="json-textarea">Or Paste JSON Data</label>
+        <textarea id="json-textarea" rows="5" placeholder='Paste exported JSON or a character array here…'></textarea>
+      </div>
+      <div class="btn-row" style="margin-bottom: 10px;">
+        <button class="btn btn-emerald btn-sm" id="btn-import-merge" type="button">Merge Pack</button>
+        <button class="btn btn-gold btn-sm" id="btn-import-replace" type="button">Replace All</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-danger btn-sm" id="btn-reset-defaults" type="button">Reset to 8 Default Fighters</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'crossover_arena_v1';
+      const RARITIES = ['Common', 'Rare', 'Epic', 'Legendary'];
+      const PULL_COST_1 = 100;
+      const PULL_COST_10 = 900;
+      const REWARDS = { 4: 250, 8: 500, 16: 1000 };
+
+      const PASSIVES = {
+        none: 'None',
+        double_t1: 'Double Strike on Turn 1',
+        revive_25: 'Revive once at 25% HP',
+        lifesteal_20: 'Lifesteal 20% of damage',
+        dodge_after_crit: 'Dodge next attack after taking a crit',
+        ramp_atk_10: 'Ramp Attack +10% every turn',
+        first_strike_crit: '+25% Crit Chance on Turn 1',
+        thorns_15: 'Reflect 15% of damage taken'
+      };
+
+      const DEFAULT_ROSTER = [
+        {
+          id: 'c_vanguard',
+          name: 'Vanguard Zero',
+          series: 'Sci-Fi Core',
+          rarity: 'Legendary',
+          hp: 400,
+          atk: 68,
+          spd: 82,
+          crit: 22,
+          sigMove: 'Nova Breaker',
+          passive: 'double_t1'
+        },
+        {
+          id: 'c_solstice',
+          name: 'Solstice Knight',
+          series: 'Astral Order',
+          rarity: 'Legendary',
+          hp: 430,
+          atk: 62,
+          spd: 70,
+          crit: 18,
+          sigMove: 'Dawnfall Edge',
+          passive: 'revive_25'
+        },
+        {
+          id: 'c_crimson',
+          name: 'Crimson Fang',
+          series: 'Shadow Clan',
+          rarity: 'Epic',
+          hp: 340,
+          atk: 64,
+          spd: 90,
+          crit: 28,
+          sigMove: 'Scarlet Rush',
+          passive: 'lifesteal_20'
+        },
+        {
+          id: 'c_volt',
+          name: 'Volt Runner',
+          series: 'Neon Circuit',
+          rarity: 'Epic',
+          hp: 325,
+          atk: 60,
+          spd: 98,
+          crit: 24,
+          sigMove: 'Static Blitz',
+          passive: 'first_strike_crit'
+        },
+        {
+          id: 'c_bastion',
+          name: 'Iron Bastion',
+          series: 'Steel League',
+          rarity: 'Rare',
+          hp: 420,
+          atk: 50,
+          spd: 52,
+          crit: 12,
+          sigMove: 'Tectonic Slam',
+          passive: 'thorns_15'
+        },
+        {
+          id: 'c_echo',
+          name: 'Echo Weaver',
+          series: 'Mirage Guild',
+          rarity: 'Rare',
+          hp: 330,
+          atk: 54,
+          spd: 78,
+          crit: 18,
+          sigMove: 'Phase Shift',
+          passive: 'dodge_after_crit'
+        },
+        {
+          id: 'c_cinder',
+          name: 'Cinder Monk',
+          series: 'Ember Path',
+          rarity: 'Common',
+          hp: 315,
+          atk: 46,
+          spd: 66,
+          crit: 14,
+          sigMove: 'Rising Palm',
+          passive: 'ramp_atk_10'
+        },
+        {
+          id: 'c_rook',
+          name: 'Rook Striker',
+          series: 'Street Circuit',
+          rarity: 'Common',
+          hp: 310,
+          atk: 48,
+          spd: 62,
+          crit: 15,
+          sigMove: 'Haymaker',
+          passive: 'none'
+        }
+      ];
+
+      function uid(prefix = 'id') {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function defaultState() {
+        return {
+          currency: 1000,
+          roster: clone(DEFAULT_ROSTER),
+          collection: {},
+          history: [],
+          records: {},
+          arena: null,
+          settings: {
+            combatSpeed: 'fast',
+            bracketSize: 8
+          }
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const base = defaultState();
+          return {
+            currency: typeof parsed.currency === 'number' ? parsed.currency : base.currency,
+            roster: Array.isArray(parsed.roster) && parsed.roster.length ? parsed.roster : base.roster,
+            collection: parsed.collection && typeof parsed.collection === 'object' ? parsed.collection : {},
+            history: Array.isArray(parsed.history) ? parsed.history : [],
+            records: parsed.records && typeof parsed.records === 'object' ? parsed.records : {},
+            arena: parsed.arena || null,
+            settings: Object.assign(base.settings, parsed.settings || {})
+          };
+        } catch {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+      let rosterFilter = 'All';
+      let arenaPicks = []; // array of charIds (can repeat if > roster size)
+      let isSimulating = false;
+      let toastTimer = null;
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          // ignore quota errors
+        }
+        updateCoinUI();
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function updateCoinUI() {
+        document.getElementById('coin-display').textContent = `🪙 ${state.currency.toLocaleString()}`;
+      }
+
+      function getAwakening(charId) {
+        const entry = state.collection[charId];
+        return entry ? entry.awakening : 0;
+      }
+
+      function getEffectiveStats(char) {
+        const awk = getAwakening(char.id);
+        const mult = 1 + awk * 0.05;
+        return {
+          hp: Math.round(Number(char.hp) * mult),
+          atk: Math.round(Number(char.atk) * mult),
+          spd: Math.round(Number(char.spd)),
+          crit: Math.min(100, Math.max(0, Number(char.crit))),
+          awk
+        };
+      }
+
+      function getCharById(id) {
+        return state.roster.find((c) => c.id === id) || null;
+      }
+
+      function ensureRecord(charId) {
+        if (!state.records[charId]) {
+          state.records[charId] = { wins: 0, losses: 0, titles: 0, runnerUps: 0 };
+        }
+        return state.records[charId];
+      }
+
+      /* ---------------- Navigation & Modals ---------------- */
+      function switchTab(tabName) {
+        document.querySelectorAll('.nav-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tab === tabName);
+        });
+        document.querySelectorAll('.tab-panel').forEach((p) => {
+          p.classList.toggle('active', p.id === `tab-${tabName}`);
+        });
+        if (tabName === 'roster') renderRoster();
+        if (tabName === 'gacha') renderGachaCollection();
+        if (tabName === 'arena') renderArena();
+        if (tabName === 'history') renderHistory();
+      }
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      function openModal(id) {
+        document.getElementById(id).classList.add('open');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      document.querySelectorAll('[data-close]').forEach((btn) => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.close));
+      });
+
+      document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+        bd.addEventListener('click', (e) => {
+          if (e.target === bd) bd.classList.remove('open');
+        });
+      });
+
+      /* ---------------- ROSTER ---------------- */
+      const passiveSelect = document.getElementById('f-passive');
+      Object.entries(PASSIVES).forEach(([k, label]) => {
+        const opt = document.createElement('option');
+        opt.value = k;
+        opt.textContent = label;
+        passiveSelect.appendChild(opt);
+      });
+
+      function renderRoster() {
+        const list = document.getElementById('roster-list');
+        const q = document.getElementById('roster-search').value.trim().toLowerCase();
+
+        const items = state.roster.filter((c) => {
+          if (rosterFilter !== 'All' && c.rarity !== rosterFilter) return false;
+          if (q && !c.name.toLowerCase().includes(q) && !c.series.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        if (!items.length) {
+          list.innerHTML = `<div class="card empty-state">No fighters match your filter.</div>`;
+          return;
+        }
+
+        list.innerHTML = items.map((c) => {
+          const st = getEffectiveStats(c);
+          const awkBadge = st.awk > 0 ? `<span class="awk-badge">A${st.awk} (+${st.awk * 5}%)</span>` : '';
+          return `
+            <div class="char-card r-${esc(c.rarity)}">
+              <div class="char-top">
+                <div>
+                  <div class="char-name">${esc(c.name)}</div>
+                  <div class="char-series">${esc(c.series)}</div>
+                </div>
+                <div class="badge-group">
+                  <span class="rarity-badge r-${esc(c.rarity)}">${esc(c.rarity)}</span>
+                  ${awkBadge}
+                </div>
+              </div>
+              <div class="stat-grid">
+                <div class="stat-mini"><span>HP</span><strong>${st.hp}</strong></div>
+                <div class="stat-mini"><span>ATK</span><strong>${st.atk}</strong></div>
+                <div class="stat-mini"><span>SPD</span><strong>${st.spd}</strong></div>
+                <div class="stat-mini"><span>CRIT</span><strong>${st.crit}%</strong></div>
+              </div>
+              <div class="char-meta">
+                <div><b>Signature:</b> ${esc(c.sigMove)}</div>
+                <div><b>Passive:</b> ${esc(PASSIVES[c.passive] || 'None')}</div>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-sm btn-ghost" data-edit="${esc(c.id)}" type="button">Edit</button>
+                <button class="btn btn-sm btn-danger" data-del="${esc(c.id)}" type="button">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('[data-edit]').forEach((btn) => {
+          btn.addEventListener('click', () => openCharEditor(btn.dataset.edit));
+        });
+        list.querySelectorAll('[data-del]').forEach((btn) => {
+          btn.addEventListener('click', () => deleteChar(btn.dataset.del));
+        });
+      }
+
+      document.getElementById('roster-search').addEventListener('input', renderRoster);
+      document.getElementById('roster-filters').querySelectorAll('.chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          document.getElementById('roster-filters').querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+          rosterFilter = chip.dataset.filter;
+          renderRoster();
+        });
+      });
+
+      function openCharEditor(charId = null) {
+        const title = document.getElementById('char-modal-title');
+        if (charId) {
+          const c = getCharById(charId);
+          if (!c) return;
+          title.textContent = 'Edit Fighter';
+          document.getElementById('f-id').value = c.id;
+          document.getElementById('f-name').value = c.name;
+          document.getElementById('f-series').value = c.series;
+          document.getElementById('f-rarity').value = c.rarity;
+          document.getElementById('f-hp').value = c.hp;
+          document.getElementById('f-atk').value = c.atk;
+          document.getElementById('f-spd').value = c.spd;
+          document.getElementById('f-crit').value = c.crit;
+          document.getElementById('f-sig').value = c.sigMove;
+          document.getElementById('f-passive').value = PASSIVES[c.passive] ? c.passive : 'none';
+        } else {
+          title.textContent = 'New Fighter';
+          document.getElementById('char-form').reset();
+          document.getElementById('f-id').value = '';
+          document.getElementById('f-hp').value = 330;
+          document.getElementById('f-atk').value = 55;
+          document.getElementById('f-spd').value = 70;
+          document.getElementById('f-crit').value = 15;
+        }
+        openModal('char-modal');
+      }
+
+      document.getElementById('btn-add-char').addEventListener('click', () => openCharEditor(null));
+
+      document.getElementById('char-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const existingId = document.getElementById('f-id').value;
+        const payload = {
+          id: existingId || uid('c'),
+          name: document.getElementById('f-name').value.trim(),
+          series: document.getElementById('f-series').value.trim(),
+          rarity: document.getElementById('f-rarity').value,
+          hp: Math.max(50, Math.min(5000, Number(document.getElementById('f-hp').value) || 300)),
+          atk: Math.max(5, Math.min(1000, Number(document.getElementById('f-atk').value) || 50)),
+          spd: Math.max(1, Math.min(300, Number(document.getElementById('f-spd').value) || 60)),
+          crit: Math.max(0, Math.min(100, Number(document.getElementById('f-crit').value) || 10)),
+          sigMove: document.getElementById('f-sig').value.trim() || 'Signature Strike',
+          passive: document.getElementById('f-passive').value
+        };
+
+        if (existingId) {
+          const idx = state.roster.findIndex((c) => c.id === existingId);
+          if (idx >= 0) state.roster[idx] = payload;
+          showToast(`Updated ${payload.name}`);
+        } else {
+          state.roster.unshift(payload);
+          showToast(`Added ${payload.name}`);
+        }
+        save();
+        closeModal('char-modal');
+        renderRoster();
+      });
+
+      function deleteChar(id) {
+        if (state.roster.length <= 1) {
+          showToast('Keep at least 1 fighter in your roster.');
+          return;
+        }
+        const c = getCharById(id);
+        if (!c) return;
+        if (!confirm(`Delete ${c.name}?`)) return;
+        state.roster = state.roster.filter((x) => x.id !== id);
+        arenaPicks = arenaPicks.filter((x) => x !== id);
+        save();
+        renderRoster();
+        showToast(`Deleted ${c.name}`);
+      }
+
+      /* Export / Import JSON */
+      document.getElementById('btn-json-modal').addEventListener('click', () => {
+        document.getElementById('json-textarea').value = '';
+        document.getElementById('json-file-input').value = '';
+        openModal('json-modal');
+      });
+
+      function getExportString() {
+        return JSON.stringify({
+          app: 'Crossover Arena',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          currency: state.currency,
+          roster: state.roster,
+          collection: state.collection,
+          history: state.history,
+          records: state.records
+        }, null, 2);
+      }
+
+      document.getElementById('btn-export-file').addEventListener('click', () => {
+        const blob = new Blob([getExportString()], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `crossover-arena-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported JSON backup');
+      });
+
+      document.getElementById('btn-copy-json').addEventListener('click', async () => {
+        const text = getExportString();
+        document.getElementById('json-textarea').value = text;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Copied JSON to clipboard');
+        } catch {
+          showToast('JSON placed in box below — copy manually');
+        }
+      });
+
+      document.getElementById('json-file-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById('json-textarea').value = String(reader.result || '');
+          showToast('File loaded — choose Merge or Replace');
+        };
+        reader.readAsText(file);
+      });
+
+      function sanitizeChar(raw) {
+        if (!raw || typeof raw !== 'object' || !raw.name) return null;
+        const rarity = RARITIES.includes(raw.rarity) ? raw.rarity : 'Common';
+        const passive = PASSIVES[raw.passive] ? raw.passive : 'none';
+        return {
+          id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : uid('c'),
+          name: String(raw.name).slice(0, 32),
+          series: String(raw.series || 'Custom').slice(0, 28),
+          rarity,
+          hp: Math.max(50, Math.min(5000, Number(raw.hp) || 320)),
+          atk: Math.max(5, Math.min(1000, Number(raw.atk) || 55)),
+          spd: Math.max(1, Math.min(300, Number(raw.spd) || 65)),
+          crit: Math.max(0, Math.min(100, Number(raw.crit) || 15)),
+          sigMove: String(raw.sigMove || 'Signature Strike').slice(0, 36),
+          passive
+        };
+      }
+
+      function importJSON(mode) {
+        const raw = document.getElementById('json-textarea').value.trim();
+        if (!raw) {
+          showToast('Paste JSON or select a file first');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          const incomingList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.roster) ? parsed.roster : null);
+          if (!incomingList || !incomingList.length) {
+            showToast('No valid fighters found in JSON');
+            return;
+          }
+          const cleaned = incomingList.map(sanitizeChar).filter(Boolean);
+          if (!cleaned.length) {
+            showToast('Invalid character format');
+            return;
+          }
+
+          if (mode === 'replace') {
+            state.roster = cleaned;
+            if (!Array.isArray(parsed)) {
+              if (typeof parsed.currency === 'number') state.currency = parsed.currency;
+              if (parsed.collection && typeof parsed.collection === 'object') state.collection = parsed.collection;
+              if (Array.isArray(parsed.history)) state.history = parsed.history;
+              if (parsed.records && typeof parsed.records === 'object') state.records = parsed.records;
+            }
+            state.arena = null;
+            arenaPicks = [];
+            showToast(`Replaced with ${cleaned.length} fighters`);
+          } else {
+            let added = 0;
+            cleaned.forEach((c) => {
+              const exists = state.roster.find((x) => x.id === c.id);
+              if (!exists) {
+                state.roster.push(c);
+                added += 1;
+              }
+            });
+            showToast(`Merged ${added} new fighter${added === 1 ? '' : 's'}`);
+          }
+          save();
+          closeModal('json-modal');
+          renderRoster();
+        } catch {
+          showToast('Could not parse JSON');
+        }
+      }
+
+      document.getElementById('btn-import-merge').addEventListener('click', () => importJSON('merge'));
+      document.getElementById('btn-import-replace').addEventListener('click', () => importJSON('replace'));
+      document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+        if (!confirm('Reset roster to the 8 default fighters? (Keeps coins & history)')) return;
+        state.roster = clone(DEFAULT_ROSTER);
+        state.arena = null;
+        arenaPicks = [];
+        save();
+        closeModal('json-modal');
+        renderRoster();
+        showToast('Roster reset to defaults');
+      });
+
+      /* ---------------- GACHA ---------------- */
+      function rollRarity() {
+        const r = Math.random() * 100;
+        if (r < 5) return 'Legendary';
+        if (r < 20) return 'Epic';
+        if (r < 50) return 'Rare';
+        return 'Common';
+      }
+
+      function pullOne() {
+        const wanted = rollRarity();
+        let pool = state.roster.filter((c) => c.rarity === wanted);
+        if (!pool.length) pool = state.roster;
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+
+        const prev = state.collection[picked.id];
+        let isNew = false;
+        let newAwk = 0;
+        if (!prev) {
+          state.collection[picked.id] = { count: 1, awakening: 0 };
+          isNew = true;
+        } else {
+          prev.count += 1;
+          prev.awakening += 1;
+          newAwk = prev.awakening;
+        }
+        return { char: picked, isNew, awakening: newAwk };
+      }
+
+      function doPull(count, cost) {
+        if (!state.roster.length) {
+          showToast('Add fighters to your Roster first!');
+          return;
+        }
+        if (state.currency < cost) {
+          showToast('Not enough coins! Run a tournament in Arena.');
+          return;
+        }
+        state.currency -= cost;
+        const results = [];
+        for (let i = 0; i < count; i++) {
+          results.push(pullOne());
+        }
+        save();
+
+        const wrap = document.getElementById('gacha-results-wrap');
+        const box = document.getElementById('gacha-results');
+        wrap.classList.remove('hidden');
+        box.className = `pull-results${count === 1 ? ' single' : ''}`;
+        box.innerHTML = results.map((res, i) => `
+          <div class="pull-card r-${esc(res.char.rarity)}" style="animation-delay:${i * 75}ms">
+            <span class="rarity-badge r-${esc(res.char.rarity)}">${esc(res.char.rarity)}</span>
+            <div style="font-weight:800;font-size:0.94rem;margin-top:6px;">${esc(res.char.name)}</div>
+            <div class="muted" style="font-size:0.7rem;">${esc(res.char.series)}</div>
+            <div class="pull-tag ${res.isNew ? 'pull-new' : 'pull-dupe'}">
+              ${res.isNew ? 'NEW!' : `AWAKEN A${res.awakening} (+${res.awakening * 5}%)`}
+            </div>
+          </div>
+        `).join('');
+
+        renderGachaCollection();
+        const hasLeg = results.some((r) => r.char.rarity === 'Legendary');
+        if (hasLeg) showToast('★ LEGENDARY PULL!');
+      }
+
+      document.getElementById('btn-pull-1').addEventListener('click', () => doPull(1, PULL_COST_1));
+      document.getElementById('btn-pull-10').addEventListener('click', () => doPull(10, PULL_COST_10));
+      document.getElementById('btn-clear-pulls').addEventListener('click', () => {
+        document.getElementById('gacha-results-wrap').classList.add('hidden');
+        document.getElementById('gacha-results').innerHTML = '';
+      });
+
+      function renderGachaCollection() {
+        const box = document.getElementById('collection-list');
+        const owned = state.roster.filter((c) => Boolean(state.collection[c.id])).length;
+        document.getElementById('coll-summary').textContent = `${owned} / ${state.roster.length} owned`;
+
+        const sorted = [...state.roster].sort((a, b) => {
+          const rank = { Legendary: 4, Epic: 3, Rare: 2, Common: 1 };
+          return (rank[b.rarity] || 0) - (rank[a.rarity] || 0);
+        });
+
+        box.innerHTML = sorted.map((c) => {
+          const entry = state.collection[c.id];
+          return `
+            <div class="coll-item r-${esc(c.rarity)}" style="${entry ? '' : 'opacity:0.48;'}">
+              <div style="min-width:0;">
+                <div style="font-weight:800;font-size:0.86rem;">${esc(c.name)}</div>
+                <div class="muted" style="font-size:0.68rem;">${esc(c.series)} · ${esc(c.rarity)}</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0;">
+                ${entry
+                  ? `<span class="awk-badge">A${entry.awakening} (+${entry.awakening * 5}%)</span><div class="muted" style="font-size:0.64rem;margin-top:2px;">${entry.count} pull${entry.count === 1 ? '' : 's'}</div>`
+                  : `<span class="muted" style="font-size:0.7rem;">Unowned</span>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /* ---------------- ARENA ---------------- */
+      function renderArena() {
+        const setupEl = document.getElementById('arena-setup');
+        const liveEl = document.getElementById('arena-live');
+        if (state.arena) {
+          setupEl.classList.add('hidden');
+          liveEl.classList.remove('hidden');
+          renderBracketLive();
+        } else {
+          setupEl.classList.remove('hidden');
+          liveEl.classList.add('hidden');
+          renderArenaSetup();
+        }
+      }
+
+      function renderArenaSetup() {
+        const size = state.settings.bracketSize || 8;
+        document.getElementById('size-selector').querySelectorAll('button').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.size) === size);
+        });
+
+        // Remove deleted IDs
+        arenaPicks = arenaPicks.filter((id) => Boolean(getCharById(id)));
+        if (arenaPicks.length > size) arenaPicks = arenaPicks.slice(0, size);
+
+        document.getElementById('arena-pick-count').textContent = `${arenaPicks.length} / ${size}`;
+        document.getElementById('btn-start-bracket').disabled = arenaPicks.length !== size;
+
+        const counts = {};
+        arenaPicks.forEach((id) => { counts[id] = (counts[id] || 0) + 1; });
+
+        const grid = document.getElementById('arena-pick-grid');
+        grid.innerHTML = state.roster.map((c) => {
+          const n = counts[c.id] || 0;
+          const awk = getAwakening(c.id);
+          return `
+            <button type="button" class="pick-chip r-${esc(c.rarity)} ${n ? 'selected' : ''}" data-pick="${esc(c.id)}">
+              <div style="min-width:0;">
+                <div class="pick-name">${esc(c.name)}</div>
+                <div class="pick-sub">${esc(c.rarity)}${awk ? ` · A${awk}` : ''}</div>
+              </div>
+              <span class="pick-count">${n ? `×${n}` : '+'}</span>
+            </button>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-pick]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.pick;
+            const allowDupes = state.roster.length < size;
+            const idx = arenaPicks.indexOf(id);
+            if (!allowDupes && idx >= 0) {
+              arenaPicks.splice(idx, 1);
+            } else if (arenaPicks.length < size) {
+              arenaPicks.push(id);
+            } else if (idx >= 0) {
+              arenaPicks.splice(idx, 1);
+            } else {
+              showToast(`Already picked ${size} fighters`);
+            }
+            renderArenaSetup();
+          });
+        });
+      }
+
+      document.getElementById('size-selector').querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.settings.bracketSize = Number(btn.dataset.size);
+          save();
+          renderArenaSetup();
+        });
+      });
+
+      document.getElementById('btn-random-fill').addEventListener('click', () => {
+        if (!state.roster.length) return;
+        const size = state.settings.bracketSize || 8;
+        const shuffled = [...state.roster].sort(() => Math.random() - 0.5);
+        const picks = [];
+        while (picks.length < size) {
+          for (const c of shuffled) {
+            if (picks.length >= size) break;
+            picks.push(c.id);
+          }
+          shuffled.sort(() => Math.random() - 0.5);
+        }
+        arenaPicks = picks;
+        renderArenaSetup();
+      });
+
+      document.getElementById('btn-clear-picks').addEventListener('click', () => {
+        arenaPicks = [];
+        renderArenaSetup();
+      });
+
+      function makeFighterSnapshot(charId) {
+        const c = getCharById(charId);
+        const st = getEffectiveStats(c);
+        return {
+          id: c.id,
+          name: c.name,
+          series: c.series,
+          rarity: c.rarity,
+          maxHp: st.hp,
+          atk: st.atk,
+          spd: st.spd,
+          crit: st.crit,
+          awk: st.awk,
+          sigMove: c.sigMove,
+          passive: c.passive
+        };
+      }
+
+      document.getElementById('btn-start-bracket').addEventListener('click', () => {
+        const size = state.settings.bracketSize || 8;
+        if (arenaPicks.length !== size) return;
+        const shuffled = [...arenaPicks].sort(() => Math.random() - 0.5);
+        const round0 = [];
+        for (let i = 0; i < size; i += 2) {
+          round0.push({
+            a: makeFighterSnapshot(shuffled[i]),
+            b: makeFighterSnapshot(shuffled[i + 1]),
+            winner: null
+          });
+        }
+        const rounds = [round0];
+        let count = size / 2;
+        while (count > 1) {
+          count = count / 2;
+          const empty = [];
+          for (let i = 0; i < count; i++) empty.push({ a: null, b: null, winner: null });
+          rounds.push(empty);
+        }
+        state.arena = {
+          id: uid('t'),
+          size,
+          rounds,
+          finished: false,
+          champion: null,
+          runnerUp: null,
+          reward: REWARDS[size] || 250,
+          rewarded: false
+        };
+        save();
+        document.getElementById('battle-log').innerHTML = `<div class="empty-state" style="padding:12px;">Bracket ready! Tap <strong>Run Match</strong> to begin.</div>`;
+        document.getElementById('vs-bars').classList.add('hidden');
+        renderArena();
+      });
+
+      document.getElementById('speed-selector').querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.settings.combatSpeed = btn.dataset.speed;
+          save();
+          syncSpeedButtons();
+        });
+      });
+
+      function syncSpeedButtons() {
+        const sp = state.settings.combatSpeed || 'fast';
+        document.getElementById('speed-selector').querySelectorAll('button').forEach((b) => {
+          b.classList.toggle('active', b.dataset.speed === sp);
+        });
+      }
+
+      function findNextMatch() {
+        if (!state.arena || state.arena.finished) return null;
+        for (let r = 0; r < state.arena.rounds.length; r++) {
+          const round = state.arena.rounds[r];
+          for (let m = 0; m < round.length; m++) {
+            const match = round[m];
+            if (!match.winner && match.a && match.b) {
+              return { r, m, match };
+            }
+          }
+        }
+        return null;
+      }
+
+      function roundName(totalRounds, rIdx) {
+        const left = totalRounds - rIdx;
+        if (left === 1) return 'Finals';
+        if (left === 2) return 'Semifinals';
+        if (left === 3) return 'Quarterfinals';
+        return `Round ${rIdx + 1}`;
+      }
+
+      function renderBracketLive() {
+        syncSpeedButtons();
+        const a = state.arena;
+        const next = findNextMatch();
+        const banner = document.getElementById('champ-banner');
+        const runBtn = document.getElementById('btn-run-match');
+        const fastBtn = document.getElementById('btn-fast-sim');
+        const rewardTag = document.getElementById('bracket-reward-tag');
+
+        rewardTag.textContent = `Prize: 🪙 ${a.reward}`;
+
+        if (a.finished && a.champion) {
+          banner.classList.remove('hidden');
+          banner.innerHTML = `
+            <div style="font-size:1.8rem;">🏆</div>
+            <div class="muted">Tournament Champion</div>
+            <h3>${esc(a.champion.name)}</h3>
+            <div class="muted">${esc(a.champion.series)} · Runner-up: ${esc(a.runnerUp ? a.runnerUp.name : '—')}</div>
+            <div style="margin-top:8px;font-weight:800;color:var(--emerald);">Reward Earned: +🪙 ${a.reward}</div>
+          `;
+          runBtn.disabled = true;
+          fastBtn.disabled = true;
+          document.getElementById('arena-round-heading').textContent = 'Tournament Complete';
+        } else {
+          banner.classList.add('hidden');
+          runBtn.disabled = isSimulating || !next;
+          fastBtn.disabled = isSimulating || !next;
+          document.getElementById('arena-round-heading').textContent = next
+            ? roundName(a.rounds.length, next.r)
+            : 'Bracket';
+        }
+
+        const view = document.getElementById('bracket-view');
+        view.innerHTML = a.rounds.map((round, rIdx) => {
+          const label = roundName(a.rounds.length, rIdx);
+          const cards = round.map((match, mIdx) => {
+            const isCurr = next && next.r === rIdx && next.m === mIdx;
+            const slotHtml = (f, side) => {
+              if (!f) return `<div class="match-slot"><span class="muted">TBD</span></div>`;
+              const isWin = match.winner === side;
+              const isLose = match.winner && match.winner !== side;
+              return `
+                <div class="match-slot r-${esc(f.rarity)} ${isWin ? 'winner' : ''} ${isLose ? 'loser' : ''}">
+                  <div class="slot-left">
+                    <span class="match-dot"></span>
+                    <span class="slot-name">${esc(f.name)}${f.awk ? ` <span class="muted" style="font-size:0.65rem;">A${f.awk}</span>` : ''}</span>
+                  </div>
+                  <span>${isWin ? 'WIN' : `${f.maxHp} HP`}</span>
+                </div>
+              `;
+            };
+            return `<div class="match-card ${isCurr ? 'current' : ''}">${slotHtml(match.a, 'a')}${slotHtml(match.b, 'b')}</div>`;
+          }).join('');
+          return `<div class="bracket-round"><div class="round-label">${label}</div>${cards}</div>`;
+        }).join('');
+      }
+
+      document.getElementById('btn-new-tourney').addEventListener('click', () => {
+        if (isSimulating) return;
+        state.arena = null;
+        save();
+        renderArena();
+      });
+
+      /* Combat Engine */
+      function buildCombatEvents(fA, fB) {
+        const A = {
+          ...clone(fA),
+          hp: fA.maxHp,
+          atkMult: 1,
+          revived: false,
+          dodgeReady: false,
+          hits: 0,
+          side: 'a'
+        };
+        const B = {
+          ...clone(fB),
+          hp: fB.maxHp,
+          atkMult: 1,
+          revived: false,
+          dodgeReady: false,
+          hits: 0,
+          side: 'b'
+        };
+
+        const events = [];
+        const push = (kind, text) => events.push({ kind, text, hpA: Math.max(0, A.hp), hpB: Math.max(0, B.hp) });
+
+        function executeStrike(att, def, turn, isExtra = false) {
+          if (att.hp <= 0 || def.hp <= 0) return;
+
+          if (def.dodgeReady) {
+            def.dodgeReady = false;
+            push('passive', `💨 ${def.name} dodges ${att.name}'s attack! (Passive)`);
+            return;
+          }
+
+          att.hits += 1;
+          const isSig = att.hits % 3 === 0 || (!isExtra && Math.random() < 0.22);
+          let critChance = att.crit + (turn === 1 && att.passive === 'first_strike_crit' ? 25 : 0);
+          const isCrit = Math.random() * 100 < critChance;
+
+          let dmg = att.atk * att.atkMult * (0.88 + Math.random() * 0.24);
+          if (isSig) dmg *= 1.45;
+          if (isCrit) dmg *= 1.55;
+          dmg = Math.max(1, Math.round(dmg));
+
+          def.hp -= dmg;
+
+          if (isSig) {
+            push('sig', `✨ ${att.name} unleashes ${att.sigMove} for ${dmg} dmg${isCrit ? ' (CRIT!)' : ''}!`);
+          } else if (isCrit) {
+            push('crit', `💥 CRITICAL! ${att.name} strikes ${def.name} for ${dmg} dmg!`);
+          } else {
+            push('normal', `${att.name} hits ${def.name} for ${dmg} dmg.`);
+          }
+
+          if (att.passive === 'lifesteal_20' && att.hp > 0) {
+            const heal = Math.max(1, Math.round(dmg * 0.2));
+            att.hp = Math.min(att.maxHp, att.hp + heal);
+            push('passive', `🩸 ${att.name} heals ${heal} HP (Lifesteal).`);
+          }
+
+          if (def.passive === 'thorns_15' && def.hp > 0) {
+            const refl = Math.max(1, Math.round(dmg * 0.15));
+            att.hp -= refl;
+            push('passive', `🌵 ${def.name} reflects ${refl} dmg back to ${att.name} (Thorns).`);
+          }
+
+          if (isCrit && def.passive === 'dodge_after_crit' && def.hp > 0) {
+            def.dodgeReady = true;
+            push('passive', `👁️ ${def.name} prepares to dodge the next attack!`);
+          }
+
+          if (def.hp <= 0 && def.passive === 'revive_25' && !def.revived) {
+            def.revived = true;
+            def.hp = Math.max(1, Math.round(def.maxHp * 0.25));
+            push('passive', `🔥 ${def.name} REVIVES at ${def.hp} HP!`);
+          }
+
+          if (att.hp <= 0 && att.passive === 'revive_25' && !att.revived) {
+            att.revived = true;
+            att.hp = Math.max(1, Math.round(att.maxHp * 0.25));
+            push('passive', `🔥 ${att.name} REVIVES at ${att.hp} HP!`);
+          }
+        }
+
+        let turn = 1;
+        while (A.hp > 0 && B.hp > 0 && turn <= 40) {
+          push('turn', `— Turn ${turn} —`);
+
+          const aSpd = A.spd + Math.random() * 6;
+          const bSpd = B.spd + Math.random() * 6;
+          const order = aSpd >= bSpd ? [[A, B], [B, A]] : [[B, A], [A, B]];
+
+          for (const [att, def] of order) {
+            if (att.hp <= 0 || def.hp <= 0) break;
+            if (att.passive === 'ramp_atk_10' && turn > 1) {
+              att.atkMult += 0.1;
+              push('passive', `📈 ${att.name}'s Attack ramps up (+${Math.round((att.atkMult - 1) * 100)}%)!`);
+            }
+            executeStrike(att, def, turn, false);
+            if (turn === 1 && att.passive === 'double_t1' && att.hp > 0 && def.hp > 0) {
+              push('passive', `⚡ ${att.name} triggers Double Strike!`);
+              executeStrike(att, def, turn, true);
+            }
+          }
+          turn += 1;
+        }
+
+        let winnerSide = 'a';
+        if (A.hp > 0 && B.hp <= 0) winnerSide = 'a';
+        else if (B.hp > 0 && A.hp <= 0) winnerSide = 'b';
+        else winnerSide = (A.hp / A.maxHp) >= (B.hp / B.maxHp) ? 'a' : 'b';
+
+        const winner = winnerSide === 'a' ? A : B;
+        push('ko', `🏆 ${winner.name} wins the match!`);
+
+        return { winnerSide, events };
+      }
+
+      function applyMatchResult(r, m, winnerSide) {
+        const a = state.arena;
+        const match = a.rounds[r][m];
+        match.winner = winnerSide;
+        const winFighter = winnerSide === 'a' ? match.a : match.b;
+        const loseFighter = winnerSide === 'a' ? match.b : match.a;
+
+        ensureRecord(winFighter.id).wins += 1;
+        ensureRecord(loseFighter.id).losses += 1;
+
+        if (r + 1 < a.rounds.length) {
+          const nextIdx = Math.floor(m / 2);
+          const nextSlot = m % 2 === 0 ? 'a' : 'b';
+          a.rounds[r + 1][nextIdx][nextSlot] = clone(winFighter);
+        } else {
+          a.finished = true;
+          a.champion = clone(winFighter);
+          a.runnerUp = clone(loseFighter);
+          if (!a.rewarded) {
+            a.rewarded = true;
+            state.currency += a.reward;
+            ensureRecord(winFighter.id).titles += 1;
+            ensureRecord(loseFighter.id).runnerUps += 1;
+            state.history.unshift({
+              id: a.id,
+              date: new Date().toLocaleDateString(),
+              size: a.size,
+              championId: winFighter.id,
+              championName: winFighter.name,
+              championSeries: winFighter.series,
+              championRarity: winFighter.rarity,
+              runnerUpName: loseFighter.name,
+              reward: a.reward
+            });
+            showToast(`Champion: ${winFighter.name}! +🪙 ${a.reward}`);
+          }
+        }
+        save();
+      }
+
+      function renderHpBars(fA, fB, hpA, hpB) {
+        const bars = document.getElementById('vs-bars');
+        bars.classList.remove('hidden');
+        const pA = Math.max(0, Math.min(100, Math.round((hpA / fA.maxHp) * 100)));
+        const pB = Math.max(0, Math.min(100, Math.round((hpB / fB.maxHp) * 100)));
+        bars.innerHTML = `
+          <div class="hp-card">
+            <div class="hp-head"><span>${esc(fA.name)}</span><span>${hpA}/${fA.maxHp}</span></div>
+            <div class="hp-track"><div class="hp-fill ${pA < 30 ? 'low' : ''}" style="width:${pA}%"></div></div>
+          </div>
+          <div class="hp-card">
+            <div class="hp-head"><span>${esc(fB.name)}</span><span>${hpB}/${fB.maxHp}</span></div>
+            <div class="hp-track"><div class="hp-fill ${pB < 30 ? 'low' : ''}" style="width:${pB}%"></div></div>
+          </div>
+        `;
+      }
+
+      function speedDelay() {
+        const sp = state.settings.combatSpeed || 'fast';
+        if (sp === 'slow') return 620;
+        if (sp === 'fast') return 200;
+        return 0;
+      }
+
+      function wait(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      async function runSingleMatch(instantOverride = false) {
+        const next = findNextMatch();
+        if (!next) return false;
+        const { r, m, match } = next;
+        const logEl = document.getElementById('battle-log');
+        const label = document.getElementById('battle-match-label');
+        label.textContent = `${match.a.name} vs ${match.b.name}`;
+        logEl.innerHTML = '';
+
+        const { winnerSide, events } = buildCombatEvents(match.a, match.b);
+        const delay = instantOverride ? 0 : speedDelay();
+
+        renderHpBars(match.a, match.b, match.a.maxHp, match.b.maxHp);
+
+        if (delay === 0) {
+          events.forEach((ev) => {
+            const div = document.createElement('div');
+            div.className = `log-line log-${ev.kind}`;
+            div.textContent = ev.text;
+            logEl.appendChild(div);
+          });
+          const last = events[events.length - 1];
+          renderHpBars(match.a, match.b, last.hpA, last.hpB);
+          logEl.scrollTop = logEl.scrollHeight;
+        } else {
+          for (const ev of events) {
+            const div = document.createElement('div');
+            div.className = `log-line log-${ev.kind}`;
+            div.textContent = ev.text;
+            logEl.appendChild(div);
+            renderHpBars(match.a, match.b, ev.hpA, ev.hpB);
+            logEl.scrollTop = logEl.scrollHeight;
+            await wait(delay);
+          }
+        }
+
+        applyMatchResult(r, m, winnerSide);
+        renderBracketLive();
+        return true;
+      }
+
+      document.getElementById('btn-run-match').addEventListener('click', async () => {
+        if (isSimulating) return;
+        isSimulating = true;
+        renderBracketLive();
+        await runSingleMatch(false);
+        isSimulating = false;
+        renderBracketLive();
+      });
+
+      document.getElementById('btn-fast-sim').addEventListener('click', async () => {
+        if (isSimulating) return;
+        isSimulating = true;
+        renderBracketLive();
+        while (findNextMatch()) {
+          await runSingleMatch(true);
+        }
+        isSimulating = false;
+        renderBracketLive();
+      });
+
+      /* ---------------- HISTORY ---------------- */
+      let histSub = 'tournaments';
+      document.getElementById('hist-subnav').querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          histSub = btn.dataset.sub;
+          document.getElementById('hist-subnav').querySelectorAll('button').forEach((b) => {
+            b.classList.toggle('active', b.dataset.sub === histSub);
+          });
+          renderHistory();
+        });
+      });
+
+      function renderHistory() {
+        const tBox = document.getElementById('hist-tournaments');
+        const rBox = document.getElementById('hist-records');
+        tBox.classList.toggle('hidden', histSub !== 'tournaments');
+        rBox.classList.toggle('hidden', histSub !== 'records');
+
+        if (!state.history.length) {
+          tBox.innerHTML = `<div class="card empty-state">No completed tournaments yet. Finish a bracket in the Arena!</div>`;
+        } else {
+          tBox.innerHTML = state.history.map((h) => `
+            <div class="hist-item">
+              <div class="hist-top">
+                <span class="rarity-badge r-${esc(h.championRarity || 'Common')}">🏆 ${esc(h.championName)}</span>
+                <span class="muted" style="font-size:0.7rem;">${h.size}-fighter · ${esc(h.date)}</span>
+              </div>
+              <div class="muted" style="font-size:0.75rem;">
+                Series: <strong>${esc(h.championSeries)}</strong> · Runner-up: <strong>${esc(h.runnerUpName)}</strong> · <span style="color:var(--amber);">+🪙 ${h.reward}</span>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        const rows = state.roster.map((c) => {
+          const rec = state.records[c.id] || { wins: 0, losses: 0, titles: 0, runnerUps: 0 };
+          const total = rec.wins + rec.losses;
+          const wr = total ? Math.round((rec.wins / total) * 100) : 0;
+          return { c, rec, wr, total };
+        }).sort((a, b) => (b.rec.titles - a.rec.titles) || (b.rec.wins - a.rec.wins) || (b.wr - a.wr));
+
+        if (!rows.length) {
+          rBox.innerHTML = `<div class="card empty-state">No records yet.</div>`;
+        } else {
+          rBox.innerHTML = rows.map(({ c, rec, wr }) => `
+            <div class="leader-row r-${esc(c.rarity)}">
+              <div style="min-width:0;">
+                <div style="font-weight:800;">${esc(c.name)} ${rec.titles ? `<span style="color:var(--amber);">🏆×${rec.titles}</span>` : ''}</div>
+                <div class="muted" style="font-size:0.68rem;">${esc(c.series)} · ${esc(c.rarity)}</div>
+              </div>
+              <div class="leader-stats">
+                <div style="font-weight:800;">${rec.wins}W – ${rec.losses}L</div>
+                <div class="muted" style="font-size:0.68rem;">${wr}% win · ${rec.runnerUps} 2nd</div>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      document.getElementById('btn-clear-history').addEventListener('click', () => {
+        if (!confirm('Clear all tournament history and win/loss records?')) return;
+        state.history = [];
+        state.records = {};
+        save();
+        renderHistory();
+        showToast('History cleared');
+      });
+
+      /* Init */
+      updateCoinUI();
+      renderRoster();
+    })();
+  </script>
+</body>
+</html>

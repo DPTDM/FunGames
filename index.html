@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#090b12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FunGames">
+  <meta name="description" content="A fast, touch-friendly mobile arcade hosted on GitHub Pages.">
+  <title>FunGames — Mobile Arcade</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- HOME VIEW -->
+    <main id="home-view" class="view view-home active" aria-label="Game Arcade Hub">
+      <header class="hub-header">
+        <div class="brand">
+          <img src="./icon.svg" alt="" class="brand-icon" width="40" height="40">
+          <div>
+            <h1 class="brand-title">FunGames</h1>
+            <p class="brand-sub">Tap to play · Mobile Arcade</p>
+          </div>
+        </div>
+        <button id="sound-toggle-home" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound">
+          <span class="sound-icon">🔊</span>
+        </button>
+      </header>
+
+      <section class="stats-strip" aria-label="Arcade summary">
+        <div class="stat-pill">
+          <span class="stat-label">Games</span>
+          <span id="hub-game-count" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">High Scores Set</span>
+          <span id="hub-played-count" class="stat-value">0</span>
+        </div>
+      </section>
+
+      <section id="game-grid" class="game-grid" aria-label="Available games">
+        <!-- Populated dynamically by app.js -->
+      </section>
+
+      <footer class="hub-footer">
+        <p>Tip: Open in your phone browser and tap <strong>Add to Home Screen</strong> for full-screen offline play.</p>
+      </footer>
+    </main>
+
+    <!-- GAME VIEW -->
+    <section id="game-view" class="view view-game" aria-label="Active Game" hidden>
+      <header class="game-topbar">
+        <button id="back-btn" class="icon-btn" type="button" aria-label="Back to arcade">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+        <div class="game-topbar-title">
+          <h2 id="active-game-title">Game</h2>
+          <p id="active-game-sub" class="game-topbar-sub"></p>
+        </div>
+        <button id="sound-toggle-game" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound">
+          <span class="sound-icon">🔊</span>
+        </button>
+      </header>
+
+      <div id="game-stage" class="game-stage">
+        <!-- Active game mounts here -->
+      </div>
+    </section>
+  </div>
+
+  <!-- Game Modules -->
+  <script src="./app.js"></script>
+  <script>
+    window.FunGames.register({
+      id: 'crossover-arena',
+      title: 'Crossover Arena',
+      description: 'Custom 1v1 tournament bracket & gacha simulator',
+      icon: '⚔️',
+      accent: '#fbbf24',
+      href: './crossover-arena.html',
+      getBestLabel() {
+        try {
+          const raw = localStorage.getItem('crossover_arena_v1');
+          if (!raw) return 'New';
+          const data = JSON.parse(raw);
+          const count = Array.isArray(data.history) ? data.history.length : 0;
+          return count > 0 ? `${count} tourneys` : 'Play';
+        } catch {
+          return 'Play';
+        }
+      }
+    });
+    window.FunGames.register({
+      id: 'iron-tempo',
+      title: 'Iron Tempo',
+      description: 'Real-time Warrior deckbuilder with dual timers & discards',
+      icon: '🛡️',
+      accent: '#38bdf8',
+      href: './realtime-deckbuilder.html',
+      getBestLabel() {
+        return 'Play';
+      }
+    });
+    window.FunGames.init();
+  </script>
+</body>
+</html>
